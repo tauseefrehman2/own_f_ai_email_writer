@@ -1,17 +1,16 @@
 # own_f_ai_email_writer
 
-A new Flutter project.
+Premium Flutter frontend for an AI Email Writer and productivity workspace app.
 
-## Getting Started
+## Documentation
 
-This project is a starting point for a Flutter application.
+See [docs/PROJECT_DOCUMENTATION.md](docs/PROJECT_DOCUMENTATION.md) for:
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- Architecture overview
+- Folder structure
+- State management
+- Theme system
+- Screens and features
+- Shared widgets
+- Functional behaviors
+- Future backend integration notes
