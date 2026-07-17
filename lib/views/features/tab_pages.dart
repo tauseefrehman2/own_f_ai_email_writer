@@ -75,7 +75,14 @@ class HomePageContent extends StatelessWidget {
                   ),
                 ),
                 SizedBox(height: 1.2.h),
-                ...vm.recentDrafts.map(_DraftCard.new),
+                if (vm.recentDrafts.isEmpty)
+                  const AppEmptyState(
+                    title: 'No recent drafts',
+                    subtitle: 'Generate your first email to see drafts here.',
+                    icon: Icons.note_alt_rounded,
+                  )
+                else
+                  ...vm.recentDrafts.map(_DraftCard.new),
                 SizedBox(height: 2.4.h),
                 AppSectionHeader(
                   title: 'Favorite Templates',
@@ -83,22 +90,36 @@ class HomePageContent extends StatelessWidget {
                   action: AppTag(label: '${repository.favoriteTemplates.length} saved'),
                 ),
                 SizedBox(height: 1.2.h),
-                SizedBox(
-                  height: 23.h,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemBuilder: (_, index) => _TemplateCard(vm.favoriteTemplates[index]),
-                    separatorBuilder: (_, __) => SizedBox(width: 3.w),
-                    itemCount: vm.favoriteTemplates.length,
+                if (vm.favoriteTemplates.isEmpty)
+                  const AppEmptyState(
+                    title: 'No favorite templates',
+                    subtitle: 'Tap the star on any template to save it here.',
+                    icon: Icons.favorite_border_rounded,
+                  )
+                else
+                  SizedBox(
+                    height: 23.h,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemBuilder: (_, index) => _TemplateCard(vm.favoriteTemplates[index]),
+                      separatorBuilder: (_, __) => SizedBox(width: 3.w),
+                      itemCount: vm.favoriteTemplates.length,
+                    ),
                   ),
-                ),
                 SizedBox(height: 2.4.h),
                 const AppSectionHeader(
                   title: 'Recent Prompts',
                   subtitle: 'What you asked the assistant to draft',
                 ),
                 SizedBox(height: 1.2.h),
-                ...vm.recentPrompts.map(_PromptCard.new),
+                if (vm.recentPrompts.isEmpty)
+                  const AppEmptyState(
+                    title: 'No prompts yet',
+                    subtitle: 'Your past prompt requests will appear here.',
+                    icon: Icons.chat_bubble_outline_rounded,
+                  )
+                else
+                  ...vm.recentPrompts.map(_PromptCard.new),
                 SizedBox(height: 2.4.h),
                 AppGlassCard(
                   child: Row(
@@ -235,6 +256,11 @@ class _TemplateCard extends StatelessWidget {
       width: 52.w,
       child: AppGlassCard(
         padding: EdgeInsets.all(2.8.w),
+        onTap: () => Navigator.pushNamed(
+          context,
+          AppRoutes.emailGenerator,
+          arguments: repository.buildTemplateDraft(model),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.max,
@@ -357,7 +383,11 @@ class TemplatesPageContent extends StatelessWidget {
                   itemBuilder: (_, index) {
                     final template = vm.templates[index];
                     return AppGlassCard(
-                      onTap: () => Navigator.pushNamed(context, AppRoutes.emailGenerator),
+                      onTap: () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.emailGenerator,
+                        arguments: repository.buildTemplateDraft(template),
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -553,67 +583,245 @@ class HistoryPageContent extends StatelessWidget {
                   ),
                 ),
                 SizedBox(height: 2.h),
-                ...vm.history.map((item) {
-                  return Padding(
-                    padding: EdgeInsets.only(bottom: 1.4.h),
-                    child: AppSlidableCard(
-                      onCopy: () => AppUiActions.copyText(context, item.preview),
-                      onShare: () => AppUiActions.shareText(context, item.preview),
-                      onEdit: () => Navigator.pushNamed(context, AppRoutes.emailGenerator),
-                      onDelete: () {
-                        AppConfirmationDialog.show(
-                          context,
-                          title: 'Delete draft',
-                          message: 'This item will be removed from local history.',
-                          onConfirm: () => AppUiActions.showMessage(context, 'Deleted locally'),
-                        );
-                      },
+                if (vm.history.isEmpty)
+                  const AppEmptyState(
+                    title: 'No history items',
+                    subtitle: 'Generate emails or replies to populate your history.',
+                    icon: Icons.history_rounded,
+                  )
+                else
+                  ...vm.history.map((item) {
+                    return Padding(
+                      padding: EdgeInsets.only(bottom: 1.4.h),
                       child: AppGlassCard(
-                        child: Row(
+                        onTap: () => Navigator.pushNamed(context, AppRoutes.historyDetail, arguments: item),
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            CircleAvatar(
-                              radius: 6.w,
-                              backgroundColor: AppColors.primary.withOpacity(0.12),
-                              child: Icon(
-                                item.channel == 'Email' ? Icons.email_rounded : Icons.chat_rounded,
-                                color: AppColors.primary,
-                              ),
-                            ),
-                            SizedBox(width: 3.w),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                CircleAvatar(
+                                  radius: 6.w,
+                                  backgroundColor: AppColors.primary.withOpacity(0.12),
+                                  child: Icon(
+                                    item.channel == 'Email' ? Icons.email_rounded : Icons.chat_rounded,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                                SizedBox(width: 3.w),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Expanded(
-                                        child: Text(item.subject, style: context.textTheme.titleMedium),
+                                      Text(
+                                        item.subject,
+                                        style: context.textTheme.titleMedium,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
                                       ),
-                                      if (item.isPinned) const Icon(Icons.push_pin_rounded, size: 18),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        item.sender,
+                                        style: context.textTheme.labelMedium?.copyWith(color: AppColors.primary),
+                                      ),
                                     ],
                                   ),
-                                  const SizedBox(height: 4),
-                                  Text(item.sender, style: context.textTheme.labelMedium?.copyWith(color: AppColors.primary)),
-                                  const SizedBox(height: 4),
-                                  Text(item.preview, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.textTheme.bodySmall),
-                                  const SizedBox(height: 10),
-                                  Row(
+                                ),
+                                Container(
+                                  decoration: BoxDecoration(
+                                    color: context.isDarkMode ? AppColors.surfaceDark : AppColors.surfaceLight,
+                                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                                  ),
+                                  child: Row(
                                     children: [
-                                      AppTag(label: item.channel),
-                                      const Spacer(),
-                                      Text(item.time, style: context.textTheme.labelSmall),
+                                      IconButton(
+                                        visualDensity: VisualDensity.compact,
+                                        onPressed: () => Navigator.pushNamed(context, AppRoutes.historyDetail, arguments: item),
+                                        icon: const Icon(Icons.edit_rounded),
+                                      ),
+                                      IconButton(
+                                        visualDensity: VisualDensity.compact,
+                                        onPressed: () {
+                                          AppConfirmationDialog.show(
+                                            context,
+                                            title: 'Delete draft',
+                                            message: 'This item will be removed from local history.',
+                                            onConfirm: () async {
+                                              await context.read<AppRepository>().deleteHistoryMessage(item);
+                                              AppUiActions.showMessage(context, 'Deleted locally');
+                                            },
+                                          );
+                                        },
+                                        icon: const Icon(Icons.delete_rounded, color: AppColors.error),
+                                      ),
                                     ],
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              item.preview,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.textTheme.bodySmall,
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                AppTag(label: item.channel),
+                                const SizedBox(width: 8),
+                                Text(item.time, style: context.textTheme.labelSmall),
+                              ],
                             ),
                           ],
                         ),
                       ),
+                    );
+                  }),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class HistoryDetailPage extends StatelessWidget {
+  const HistoryDetailPage({super.key, required this.message});
+
+  final MessageModel message;
+
+  @override
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider(
+      create: (_) => HistoryDetailViewModel(message),
+      child: Consumer<HistoryDetailViewModel>(
+        builder: (context, vm, _) {
+          return AppPageScaffold(
+            title: 'History Detail',
+            subtitle: 'Review, rewrite, and send this message',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppGlassCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(vm.message.subject, style: context.textTheme.titleLarge),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 2.w,
+                        runSpacing: 1.h,
+                        children: [
+                          AppTag(label: vm.message.channel),
+                          AppTag(label: vm.message.time),
+                          AppTag(label: vm.message.sender),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(height: 2.h),
+                AppSectionHeader(
+                  title: 'Original Email',
+                  subtitle: 'The message captured in your local history',
+                ),
+                AppGlassCard(
+                  child: Text(vm.originalBody, style: context.textTheme.bodyMedium),
+                ),
+                SizedBox(height: 2.h),
+                AppTextPreferencesButton(
+                  label: 'Rewrite / Modify AI',
+                  sheetTitle: 'Rewrite Settings',
+                  tone: vm.tone,
+                  length: vm.length,
+                  emojiLevel: vm.emoji,
+                  onToneChanged: vm.setTone,
+                  onLengthChanged: vm.setLength,
+                  onEmojiLevelChanged: vm.setEmoji,
+                ),
+                AppSectionHeader(
+                  title: 'Modified Preview',
+                  subtitle: 'Updated instantly from the selected rewrite settings',
+                ),
+                AppGlassCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          AppTag(label: vm.tone),
+                          SizedBox(width: 2.w),
+                          AppTag(label: vm.length),
+                          SizedBox(width: 2.w),
+                          AppTag(label: vm.emoji),
+                        ],
+                      ),
+                      SizedBox(height: 1.4.h),
+                      Text(vm.modifiedBody, style: context.textTheme.bodyMedium),
+                    ],
+                  ),
+                ),
+                SizedBox(height: 2.h),
+                Row(
+                  children: [
+                    Expanded(
+                      child: AppOutlinedButton(
+                        label: 'Copy',
+                        onPressed: () async {
+                          final edited = await AppUiActions.editText(
+                            context,
+                            initialValue: vm.modifiedBody,
+                            title: 'Edit before copy',
+                          );
+                          if (edited != null) {
+                            await AppUiActions.copyText(context, edited);
+                          }
+                        },
+                      ),
                     ),
-                  );
-                }),
+                    SizedBox(width: 2.w),
+                    Expanded(
+                      child: AppOutlinedButton(
+                        label: 'Share',
+                        onPressed: () async {
+                          final edited = await AppUiActions.editText(
+                            context,
+                            initialValue: vm.modifiedBody,
+                            title: 'Edit before share',
+                          );
+                          if (edited != null) {
+                            await AppUiActions.shareText(context, edited);
+                          }
+                        },
+                      ),
+                    ),
+                    SizedBox(width: 2.w),
+                    Expanded(
+                      child: AppPrimaryButton(
+                        label: 'Send Email',
+                        expanded: false,
+                        icon: Icons.send_rounded,
+                        onPressed: () {
+                          Navigator.pushNamed(
+                            context,
+                            AppRoutes.emailGenerator,
+                            arguments: vm.toDraft(),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           );
@@ -646,43 +854,161 @@ class SettingsPageContent extends StatelessWidget {
             children: [
               AppGlassCard(
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _SettingRow(
-                      title: 'Theme',
-                      subtitle: 'Light, dark, or system',
-                      trailing: DropdownButton<ThemeMode>(
-                        value: vm.themeMode,
-                        items: const [
-                          DropdownMenuItem(value: ThemeMode.system, child: Text('System')),
-                          DropdownMenuItem(value: ThemeMode.light, child: Text('Light')),
-                          DropdownMenuItem(value: ThemeMode.dark, child: Text('Dark')),
-                        ],
-                        onChanged: (value) {
-                          if (value != null) vm.setThemeMode(value);
-                        },
-                      ),
-                    ),
-                    const Divider(),
-                    _SettingRow(
-                      title: 'Notifications',
-                      subtitle: 'Turn on reminders and updates',
-                      trailing: Switch(
-                        value: vm.notificationsEnabled,
-                        onChanged: vm.toggleNotifications,
-                      ),
-                    ),
-                    const Divider(),
-                    _SettingRow(
-                      title: 'Font size',
-                      subtitle: 'Scale the interface typography',
-                      trailing: SizedBox(
-                        width: double.infinity,
-                        child: Slider(
-                          min: 0.9,
-                          max: 1.12,
-                          value: themeVm.fontScale,
-                          onChanged: (value) => vm.setFontScale(value),
+                    Row(
+                      children: [
+                        Container(
+                          padding: EdgeInsets.all(2.4.w),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(AppRadius.lg),
+                          ),
+                          child: Icon(Icons.palette_rounded, color: AppColors.primary, size: 22.sp),
                         ),
+                        SizedBox(width: 3.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Appearance', style: context.textTheme.titleLarge),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Theme, notifications, and typography controls.',
+                                style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.onSurfaceVariant),
+                              ),
+                            ],
+                          ),
+                        ),
+                        AppTag(label: '${(themeVm.fontScale * 100).round()}%'),
+                      ],
+                    ),
+                    SizedBox(height: 2.h),
+                    Text('Theme mode', style: context.textTheme.titleMedium),
+                    SizedBox(height: 1.h),
+                    Wrap(
+                      spacing: 2.w,
+                      runSpacing: 1.h,
+                      children: const [
+                        ThemeMode.system,
+                        ThemeMode.light,
+                        ThemeMode.dark,
+                      ].map((mode) {
+                        final selected = vm.themeMode == mode;
+                        final label = switch (mode) {
+                          ThemeMode.system => 'System',
+                          ThemeMode.light => 'Light',
+                          ThemeMode.dark => 'Dark',
+                        };
+                        return AppChip(
+                          label: label,
+                          selected: selected,
+                          onTap: () => vm.setThemeMode(mode),
+                        );
+                      }).toList(),
+                    ),
+                    SizedBox(height: 2.h),
+                    Container(
+                      padding: EdgeInsets.all(3.4.w),
+                      decoration: BoxDecoration(
+                        color: context.isDarkMode ? AppColors.cardDark : AppColors.surfaceLight,
+                        borderRadius: BorderRadius.circular(AppRadius.xl),
+                        border: Border.all(color: context.colorScheme.outlineVariant),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: EdgeInsets.all(2.2.w),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withValues(alpha: 0.12),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(Icons.notifications_active_rounded, color: AppColors.primary, size: 20.sp),
+                          ),
+                          SizedBox(width: 3.w),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Notifications', style: context.textTheme.titleMedium),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Turn on reminders and updates.',
+                                  style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.onSurfaceVariant),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Switch.adaptive(
+                            value: vm.notificationsEnabled,
+                            onChanged: vm.toggleNotifications,
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(height: 1.6.h),
+                    Container(
+                      padding: EdgeInsets.all(3.4.w),
+                      decoration: BoxDecoration(
+                        color: context.isDarkMode ? AppColors.cardDark : AppColors.surfaceLight,
+                        borderRadius: BorderRadius.circular(AppRadius.xl),
+                        border: Border.all(color: context.colorScheme.outlineVariant),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: EdgeInsets.all(2.2.w),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary.withValues(alpha: 0.12),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(Icons.text_fields_rounded, color: AppColors.primary, size: 20.sp),
+                              ),
+                              SizedBox(width: 3.w),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('Font size', style: context.textTheme.titleMedium),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Scale the interface typography.',
+                                      style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.onSurfaceVariant),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              AppTag(label: '${(themeVm.fontScale * 100).round()}%'),
+                            ],
+                          ),
+                          SizedBox(height: 1.8.h),
+                          SliderTheme(
+                            data: SliderTheme.of(context).copyWith(
+                              activeTrackColor: AppColors.primary,
+                              inactiveTrackColor: context.isDarkMode ? AppColors.borderDark : AppColors.borderLight,
+                              thumbColor: AppColors.primary,
+                              overlayColor: AppColors.primary.withValues(alpha: 0.12),
+                            ),
+                            child: Slider(
+                              min: 0.9,
+                              max: 1.12,
+                              divisions: 11,
+                              value: themeVm.fontScale,
+                              onChanged: (value) => vm.setFontScale(value),
+                            ),
+                          ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text('Small', style: context.textTheme.labelSmall),
+                              Text('Default', style: context.textTheme.labelSmall),
+                              Text('Large', style: context.textTheme.labelSmall),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -727,35 +1053,6 @@ class SettingsPageContent extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-class _SettingRow extends StatelessWidget {
-  const _SettingRow({
-    required this.title,
-    required this.subtitle,
-    required this.trailing,
-  });
-
-  final String title;
-  final String subtitle;
-  final Widget trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 0.8.h),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: context.textTheme.titleMedium),
-          const SizedBox(height: 4),
-          Text(subtitle, style: context.textTheme.bodySmall),
-          const SizedBox(height: 8),
-          Align(alignment: Alignment.centerLeft, child: trailing),
-        ],
-      ),
     );
   }
 }

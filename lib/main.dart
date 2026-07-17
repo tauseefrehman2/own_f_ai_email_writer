@@ -12,6 +12,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   final repository = AppRepository();
+  await repository.writingRepository.load();
   final themeViewModel = ThemeViewModel(repository);
   final settingsViewModel = SettingsViewModel(themeViewModel);
   await themeViewModel.load();

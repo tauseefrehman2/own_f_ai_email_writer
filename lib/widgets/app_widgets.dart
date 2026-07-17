@@ -1,13 +1,19 @@
+import 'dart:math' as math;
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:gap/gap.dart';
+import 'package:provider/provider.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 
 import '../core/constants/app_colors.dart';
 import '../core/constants/app_duration.dart';
+import '../core/constants/app_decorations.dart';
 import '../core/constants/app_radius.dart';
-import '../core/constants/app_shadows.dart';
+import '../core/constants/app_languages.dart';
+import '../core/constants/app_output_formats.dart';
 import '../core/extensions/context_extensions.dart';
 import '../models/app_card_models.dart';
 import '../models/app_entity_models.dart';
@@ -46,7 +52,7 @@ class AppPageScaffold extends StatelessWidget {
               Text(
                 subtitle!,
                 style: context.textTheme.bodySmall?.copyWith(
-                  color: context.isDarkMode ? AppColors.mutedDark : AppColors.mutedLight,
+                  color: context.colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -136,6 +142,70 @@ class AppOutlinedButton extends StatelessWidget {
   }
 }
 
+class AppVoiceInputButton extends StatelessWidget {
+  const AppVoiceInputButton({
+    super.key,
+    required this.isListening,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final bool isListening;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final accentColor = enabled
+        ? (isListening ? AppColors.primary : AppColors.accent)
+        : context.colorScheme.outlineVariant;
+    final backgroundColor = enabled
+        ? (isListening ? AppColors.primary.withValues(alpha: 0.14) : (context.isDarkMode ? AppColors.cardDark : AppColors.surfaceLight))
+        : (context.isDarkMode ? AppColors.cardDark : AppColors.surfaceLight);
+
+    return Semantics(
+      button: true,
+      label: isListening ? 'Stop voice input' : 'Start voice input',
+      child: AnimatedScale(
+        duration: AppDuration.fast,
+        scale: isListening ? 1.06 : 1.0,
+        child: AnimatedContainer(
+          duration: AppDuration.fast,
+          curve: Curves.easeOut,
+          decoration: BoxDecoration(
+            color: backgroundColor,
+            shape: BoxShape.circle,
+            border: Border.all(color: accentColor),
+            boxShadow: isListening
+                ? [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.16),
+                      blurRadius: 18,
+                      spreadRadius: 1,
+                    ),
+                  ]
+                : const [],
+          ),
+          child: IconButton(
+            onPressed: enabled ? onTap : null,
+            icon: AnimatedSwitcher(
+              duration: AppDuration.fast,
+              transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
+              child: Icon(
+                isListening ? Icons.stop_rounded : Icons.mic_rounded,
+                key: ValueKey<bool>(isListening),
+                color: enabled ? accentColor : context.colorScheme.outlineVariant,
+              ),
+            ),
+            iconSize: 20.sp,
+            tooltip: isListening ? 'Stop voice input' : 'Start voice input',
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class AppSectionHeader extends StatelessWidget {
   const AppSectionHeader({
     super.key,
@@ -162,7 +232,7 @@ class AppSectionHeader extends StatelessWidget {
               Text(
                 subtitle,
                 style: context.textTheme.bodySmall?.copyWith(
-                  color: context.isDarkMode ? AppColors.mutedDark : AppColors.mutedLight,
+                  color: context.colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -188,17 +258,16 @@ class AppGlassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final card = Container(
-      padding: padding ?? EdgeInsets.all(4.w),
-      decoration: BoxDecoration(
-        color: context.isDarkMode ? AppColors.cardDark.withOpacity(0.92) : Colors.white.withOpacity(0.94),
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(
-          color: context.isDarkMode ? AppColors.borderDark : AppColors.borderLight,
+    final card = ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: Container(
+          padding: padding ?? EdgeInsets.all(4.w),
+          decoration: AppDecorations.glass(isDark: context.isDarkMode),
+          child: child,
         ),
-        boxShadow: AppShadows.soft(isDark: context.isDarkMode),
       ),
-      child: child,
     );
 
     if (onTap == null) return card;
@@ -247,7 +316,7 @@ class AppStatCard extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: context.textTheme.bodySmall?.copyWith(
-              color: context.isDarkMode ? AppColors.mutedDark : AppColors.mutedLight,
+              color: context.colorScheme.onSurfaceVariant,
             ),
           ),
         ],
@@ -271,41 +340,50 @@ class AppActionCard extends StatelessWidget {
         onTap: onTap,
         child: Container(
           padding: EdgeInsets.all(4.w),
-          decoration: BoxDecoration(
+          decoration: AppDecorations.gradientCard(
             gradient: LinearGradient(
               colors: [model.gradientStart, model.gradientEnd],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            boxShadow: [
-              BoxShadow(
-                color: model.gradientStart.withOpacity(0.28),
-                blurRadius: 16,
-                offset: const Offset(0, 8),
-              ),
-            ],
+            isDark: context.isDarkMode,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
+          child: Stack(
             children: [
-              Container(
-                padding: EdgeInsets.all(2.2.w),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.16),
-                  borderRadius: BorderRadius.circular(AppRadius.md),
+              Positioned(
+                right: -2.w,
+                top: -1.h,
+                child: Container(
+                  width: 14.w,
+                  height: 14.w,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.white.withOpacity(0.12),
+                  ),
                 ),
-                child: Icon(model.icon, color: Colors.white, size: 16.sp),
               ),
-              Gap(1.2.h),
-              Text(model.title, style: context.textTheme.titleMedium?.copyWith(color: Colors.white)),
-              const Gap(4),
-              Text(
-                model.subtitle,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: context.textTheme.bodySmall?.copyWith(color: Colors.white.withOpacity(0.88)),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: EdgeInsets.all(2.2.w),
+                    decoration: BoxDecoration(
+                      color: AppColors.white.withOpacity(0.16),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
+                    child: Icon(model.icon, color: AppColors.white, size: 16.sp),
+                  ),
+                  Gap(1.2.h),
+                  Text(model.title, style: context.textTheme.titleMedium?.copyWith(color: AppColors.white)),
+                  const Gap(4),
+                  Text(
+                    model.subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.textTheme.bodySmall?.copyWith(color: AppColors.white.withOpacity(0.88)),
+                  ),
+                ],
               ),
             ],
           ),
@@ -329,9 +407,9 @@ class AppChip extends StatelessWidget {
         ? AppColors.primary
         : (isDark ? AppColors.cardDark : AppColors.lightGreen);
     final textColor = selected
-        ? Colors.white
+        ? AppColors.white
         : (ThemeData.estimateBrightnessForColor(backgroundColor) == Brightness.dark
-            ? Colors.white
+            ? AppColors.white
             : AppColors.textLight);
 
     return ChoiceChip(
@@ -393,6 +471,1198 @@ class AppCustomizationChips extends StatelessWidget {
   }
 }
 
+class AppLanguagePickerButton extends StatelessWidget {
+  const AppLanguagePickerButton({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.label = 'Output Language',
+  });
+
+  final String value;
+  final ValueChanged<String> onChanged;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = AppLanguageOptions.byLanguage(value);
+    return Padding(
+      padding: EdgeInsets.only(bottom: 1.4.h),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          onTap: () => showAppLanguagePickerBottomSheet(
+            context,
+            selectedLanguage: value,
+            onSelected: onChanged,
+          ),
+          child: Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(3.6.w),
+            decoration: AppDecorations.card(isDark: context.isDarkMode),
+            child: Row(
+              children: [
+                Container(
+                  width: 12.w,
+                  height: 12.w,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  child: Text(selected.flag, style: TextStyle(fontSize: 22.sp)),
+                ),
+                SizedBox(width: 3.2.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(label, style: context.textTheme.labelMedium),
+                      const Gap(2),
+                      Text(
+                        selected.displayName,
+                        style: context.textTheme.titleMedium,
+                      ),
+                      const Gap(2),
+                      Text(
+                        'Tap to change the language and country',
+                        style: context.textTheme.bodySmall?.copyWith(
+                          color: context.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.keyboard_arrow_down_rounded),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class AppOutputFormatButton extends StatelessWidget {
+  const AppOutputFormatButton({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.label = 'Output Format',
+  });
+
+  final String value;
+  final ValueChanged<String> onChanged;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = AppOutputFormats.byFormat(value);
+    return Padding(
+      padding: EdgeInsets.only(bottom: 1.4.h),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          onTap: () => showAppOutputFormatBottomSheet(
+            context,
+            selectedFormat: value,
+            onSelected: onChanged,
+          ),
+          child: Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(3.6.w),
+            decoration: AppDecorations.card(isDark: context.isDarkMode),
+            child: Row(
+              children: [
+                Container(
+                  width: 12.w,
+                  height: 12.w,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  child: Icon(selected.icon, color: AppColors.primary, size: 22.sp),
+                ),
+                SizedBox(width: 3.2.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(label, style: context.textTheme.labelMedium),
+                      const Gap(2),
+                      Text(
+                        selected.title,
+                        style: context.textTheme.titleMedium,
+                      ),
+                      const Gap(2),
+                      Text(
+                        selected.description,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.textTheme.bodySmall?.copyWith(
+                          color: context.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.keyboard_arrow_down_rounded),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class AppToolPreferencesButton extends StatelessWidget {
+  const AppToolPreferencesButton({
+    super.key,
+    required this.tone,
+    required this.length,
+    required this.audience,
+    required this.onToneChanged,
+    required this.onLengthChanged,
+    required this.onAudienceChanged,
+    this.label = 'Preferences',
+  });
+
+  final String tone;
+  final String length;
+  final String audience;
+  final ValueChanged<String> onToneChanged;
+  final ValueChanged<String> onLengthChanged;
+  final ValueChanged<String> onAudienceChanged;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: 1.4.h),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          onTap: () => showAppToolPreferencesBottomSheet(
+            context,
+            tone: tone,
+            length: length,
+            audience: audience,
+            onToneChanged: onToneChanged,
+            onLengthChanged: onLengthChanged,
+            onAudienceChanged: onAudienceChanged,
+          ),
+          child: Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(3.6.w),
+            decoration: AppDecorations.card(isDark: context.isDarkMode),
+            child: Row(
+              children: [
+                Container(
+                  width: 12.w,
+                  height: 12.w,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  child: const Icon(Icons.tune_rounded, color: AppColors.primary),
+                ),
+                SizedBox(width: 3.2.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(label, style: context.textTheme.labelMedium),
+                      const Gap(2),
+                      Text(
+                        '$tone \u2022 $length \u2022 $audience',
+                        style: context.textTheme.titleMedium,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const Gap(2),
+                      Text(
+                        'Tap to change tone, length, and audience',
+                        style: context.textTheme.bodySmall?.copyWith(
+                          color: context.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.keyboard_arrow_down_rounded),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class AppTextPreferencesButton extends StatelessWidget {
+  const AppTextPreferencesButton({
+    super.key,
+    required this.tone,
+    required this.length,
+    required this.emojiLevel,
+    required this.onToneChanged,
+    required this.onLengthChanged,
+    required this.onEmojiLevelChanged,
+    this.label = 'Customization',
+    this.sheetTitle = 'Text Preferences',
+  });
+
+  final String tone;
+  final String length;
+  final String emojiLevel;
+  final ValueChanged<String> onToneChanged;
+  final ValueChanged<String> onLengthChanged;
+  final ValueChanged<String> onEmojiLevelChanged;
+  final String label;
+  final String sheetTitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: 1.4.h),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          onTap: () => showAppTextPreferencesBottomSheet(
+            context,
+            title: sheetTitle,
+            tone: tone,
+            length: length,
+            emojiLevel: emojiLevel,
+            onToneChanged: onToneChanged,
+            onLengthChanged: onLengthChanged,
+            onEmojiLevelChanged: onEmojiLevelChanged,
+          ),
+          child: Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(3.6.w),
+            decoration: AppDecorations.card(isDark: context.isDarkMode),
+            child: Row(
+              children: [
+                Container(
+                  width: 12.w,
+                  height: 12.w,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  child: Text('\u2728', style: TextStyle(fontSize: 22.sp)),
+                ),
+                SizedBox(width: 3.2.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(label, style: context.textTheme.labelMedium),
+                      const Gap(2),
+                      Text(
+                        '$tone \u2022 $length \u2022 $emojiLevel',
+                        style: context.textTheme.titleMedium,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const Gap(2),
+                      Text(
+                        'Tap to change tone, length, and emoji level',
+                        style: context.textTheme.bodySmall?.copyWith(
+                          color: context.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.tune_rounded),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> showAppTextPreferencesBottomSheet(
+  BuildContext context, {
+  String title = 'Text Preferences',
+  required String tone,
+  required String length,
+  required String emojiLevel,
+  required ValueChanged<String> onToneChanged,
+  required ValueChanged<String> onLengthChanged,
+  required ValueChanged<String> onEmojiLevelChanged,
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) {
+      return FractionallySizedBox(
+        heightFactor: 0.9,
+        child: ChangeNotifierProvider(
+          create: (_) => _TextPreferencesViewModel(
+            tone: tone,
+            length: length,
+            emojiLevel: emojiLevel,
+          ),
+          child: _TextPreferencesSheet(
+            title: title,
+            onToneChanged: onToneChanged,
+            onLengthChanged: onLengthChanged,
+            onEmojiLevelChanged: onEmojiLevelChanged,
+          ),
+        ),
+      );
+    },
+  );
+}
+
+Future<void> showAppToolPreferencesBottomSheet(
+  BuildContext context, {
+  required String tone,
+  required String length,
+  required String audience,
+  required ValueChanged<String> onToneChanged,
+  required ValueChanged<String> onLengthChanged,
+  required ValueChanged<String> onAudienceChanged,
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) {
+      return FractionallySizedBox(
+        heightFactor: 0.9,
+        child: ChangeNotifierProvider(
+          create: (_) => _ToolPreferencesViewModel(
+            tone: tone,
+            length: length,
+            audience: audience,
+          ),
+          child: _ToolPreferencesSheet(
+            onToneChanged: onToneChanged,
+            onLengthChanged: onLengthChanged,
+            onAudienceChanged: onAudienceChanged,
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class _ToolPreferencesViewModel extends ChangeNotifier {
+  _ToolPreferencesViewModel({
+    required String tone,
+    required String length,
+    required String audience,
+  })  : _tone = tone,
+        _length = length,
+        _audience = audience;
+
+  String _tone;
+  String _length;
+  String _audience;
+
+  String get tone => _tone;
+  String get length => _length;
+  String get audience => _audience;
+
+  List<_PreferenceOption> get toneOptions => const [
+        _PreferenceOption(label: 'Formal', emoji: '\u{1F642}'),
+        _PreferenceOption(label: 'Conversational', emoji: '\u{1F4AC}'),
+        _PreferenceOption(label: 'Casual', emoji: '\u{1F61C}'),
+        _PreferenceOption(label: 'Friendly', emoji: '\u{1F91D}'),
+        _PreferenceOption(label: 'Romantic', emoji: '\u{1F970}'),
+        _PreferenceOption(label: 'Persuasive', emoji: '\u{1F3AF}'),
+        _PreferenceOption(label: 'Confident', emoji: '\u{1F60E}'),
+        _PreferenceOption(label: 'Professional', emoji: '\u{1F52C}'),
+        _PreferenceOption(label: 'Humorous', emoji: '\u{1F923}'),
+        _PreferenceOption(label: 'Poetic', emoji: '\u{1F3BC}'),
+        _PreferenceOption(label: 'Empathetic', emoji: '\u{1F60A}'),
+        _PreferenceOption(label: 'Optimistic', emoji: '\u{1F31F}'),
+      ];
+
+  List<_PreferenceOption> get lengthOptions => const [
+        _PreferenceOption(label: 'Short', emoji: 'S'),
+        _PreferenceOption(label: 'Medium', emoji: 'M'),
+        _PreferenceOption(label: 'Long', emoji: 'L'),
+      ];
+
+  List<_PreferenceOption> get audienceOptions => const [
+        _PreferenceOption(label: 'Client', emoji: '\u{1F464}'),
+        _PreferenceOption(label: 'Manager', emoji: '\u{1F4BC}'),
+        _PreferenceOption(label: 'Team', emoji: '\u{1F465}'),
+        _PreferenceOption(label: 'Friend', emoji: '\u{1F91D}'),
+        _PreferenceOption(label: 'Customer', emoji: '\u{1F6CD}'),
+        _PreferenceOption(label: 'Lead', emoji: '\u{1F4CB}'),
+        _PreferenceOption(label: 'Prospect', emoji: '\u{1F50D}'),
+        _PreferenceOption(label: 'Boss', emoji: '\u{1F451}'),
+      ];
+
+  void selectTone(String value) {
+    _tone = value;
+    notifyListeners();
+  }
+
+  void selectLength(String value) {
+    _length = value;
+    notifyListeners();
+  }
+
+  void selectAudience(String value) {
+    _audience = value;
+    notifyListeners();
+  }
+}
+
+class _ToolPreferencesSheet extends StatelessWidget {
+  const _ToolPreferencesSheet({
+    required this.onToneChanged,
+    required this.onLengthChanged,
+    required this.onAudienceChanged,
+  });
+
+  final ValueChanged<String> onToneChanged;
+  final ValueChanged<String> onLengthChanged;
+  final ValueChanged<String> onAudienceChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<_ToolPreferencesViewModel>(
+      builder: (context, vm, _) {
+        return Container(
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+          ),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(4.w, 1.6.h, 4.w, 2.h),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text('Text Preferences', style: context.textTheme.titleLarge),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
+                ),
+                Text(
+                  'Choose tone, length, and audience for the generator.',
+                  style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.onSurfaceVariant),
+                ),
+                SizedBox(height: 1.6.h),
+                Expanded(
+                  child: ListView(
+                    children: [
+                      _PreferenceSection(
+                        title: '\u{1F3AD} Writing Tone',
+                        children: vm.toneOptions.map((option) {
+                          final selected = vm.tone == option.label;
+                          return _PreferencePill(
+                            label: option.label,
+                            icon: option.emoji,
+                            selected: selected,
+                            onTap: () {
+                              vm.selectTone(option.label);
+                              onToneChanged(option.label);
+                            },
+                          );
+                        }).toList(),
+                      ),
+                      SizedBox(height: 2.2.h),
+                      _PreferenceSection(
+                        title: '\u{1F4CF} Length',
+                        children: vm.lengthOptions.map((option) {
+                          final selected = vm.length == option.label;
+                          return _PreferencePill(
+                            label: option.label,
+                            icon: option.emoji,
+                            selected: selected,
+                            onTap: () {
+                              vm.selectLength(option.label);
+                              onLengthChanged(option.label);
+                            },
+                          );
+                        }).toList(),
+                      ),
+                      SizedBox(height: 2.2.h),
+                      _PreferenceSection(
+                        title: '\u{1F465} Audience',
+                        children: vm.audienceOptions.map((option) {
+                          final selected = vm.audience == option.label;
+                          return _PreferencePill(
+                            label: option.label,
+                            icon: option.emoji,
+                            selected: selected,
+                            onTap: () {
+                              vm.selectAudience(option.label);
+                              onAudienceChanged(option.label);
+                            },
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _TextPreferencesViewModel extends ChangeNotifier {
+  _TextPreferencesViewModel({
+    required String tone,
+    required String length,
+    required String emojiLevel,
+  })  : _tone = tone,
+        _length = length,
+        _emojiLevel = emojiLevel;
+
+  String _tone;
+  String _length;
+  String _emojiLevel;
+
+  String get tone => _tone;
+  String get length => _length;
+  String get emojiLevel => _emojiLevel;
+
+  List<_PreferenceOption> get toneOptions => const [
+        _PreferenceOption(label: 'Formal', emoji: '\u{1F642}'),
+        _PreferenceOption(label: 'Conversational', emoji: '\u{1F4AC}'),
+        _PreferenceOption(label: 'Casual', emoji: '\u{1F642}'),
+        _PreferenceOption(label: 'Friendly', emoji: '\u{1F91D}'),
+        _PreferenceOption(label: 'Romantic', emoji: '\u{1F970}'),
+        _PreferenceOption(label: 'Persuasive', emoji: '\u{1F3AF}'),
+        _PreferenceOption(label: 'Confident', emoji: '\u{1F60E}'),
+        _PreferenceOption(label: 'Sarcastic', emoji: '\u{1F608}'),
+        _PreferenceOption(label: 'Professional', emoji: '\u{1F52C}'),
+        _PreferenceOption(label: 'Humorous', emoji: '\u{1F923}'),
+        _PreferenceOption(label: 'Poetic', emoji: '\u{1F3BC}'),
+        _PreferenceOption(label: 'Academic', emoji: '\u{1F4D6}'),
+        _PreferenceOption(label: 'Insightful', emoji: '\u{1F914}'),
+        _PreferenceOption(label: 'Authoritative', emoji: '\u{1F451}'),
+        _PreferenceOption(label: 'Empathetic', emoji: '\u{1F60A}'),
+        _PreferenceOption(label: 'Cautionary', emoji: '\u26A0\uFE0F'),
+        _PreferenceOption(label: 'Optimistic', emoji: '\u{1F31F}'),
+      ];
+
+  List<_PreferenceOption> get lengthOptions => const [
+        _PreferenceOption(label: 'Short', emoji: 'Short'),
+        _PreferenceOption(label: 'Medium', emoji: 'Medium'),
+        _PreferenceOption(label: 'Long', emoji: 'Long'),
+      ];
+
+  List<_PreferenceOption> get emojiOptions => const [
+        _PreferenceOption(label: 'No Emoji', emoji: '\u{1F64A}'),
+        _PreferenceOption(label: 'Some Emoji', emoji: '\u{1F44C}'),
+        _PreferenceOption(label: 'More Emoji', emoji: '\u{1F680}'),
+      ];
+
+  void selectTone(String value) {
+    _tone = value;
+    notifyListeners();
+  }
+
+  void selectLength(String value) {
+    _length = value;
+    notifyListeners();
+  }
+
+  void selectEmojiLevel(String value) {
+    _emojiLevel = value;
+    notifyListeners();
+  }
+}
+
+class _PreferenceOption {
+  const _PreferenceOption({required this.label, required this.emoji});
+
+  final String label;
+  final String emoji;
+}
+
+class _TextPreferencesSheet extends StatelessWidget {
+  const _TextPreferencesSheet({
+    required this.title,
+    required this.onToneChanged,
+    required this.onLengthChanged,
+    required this.onEmojiLevelChanged,
+  });
+
+  final String title;
+  final ValueChanged<String> onToneChanged;
+  final ValueChanged<String> onLengthChanged;
+  final ValueChanged<String> onEmojiLevelChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<_TextPreferencesViewModel>(
+      builder: (context, vm, _) {
+        return Container(
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+          ),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(4.w, 1.6.h, 4.w, 2.h),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(title, style: context.textTheme.titleLarge),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
+                ),
+                Text(
+                  'Choose the style and feel of your generated text.',
+                  style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.onSurfaceVariant),
+                ),
+                SizedBox(height: 1.6.h),
+                Expanded(
+                  child: ListView(
+                    children: [
+                      _PreferenceSection(
+                        title: '\u{1F4CF} Email Length',
+                        children: vm.lengthOptions.map((option) {
+                          final selected = vm.length == option.label;
+                          return _PreferencePill(
+                            label: option.label,
+                            icon: option.emoji,
+                            selected: selected,
+                            onTap: () {
+                              vm.selectLength(option.label);
+                              onLengthChanged(option.label);
+                            },
+                          );
+                        }).toList(),
+                        segmented: true,
+                      ),
+                      SizedBox(height: 2.2.h),
+                      _PreferenceSection(
+                        title: '\u{1F3AD} Writing Tone',
+                        children: vm.toneOptions.map((option) {
+                          final selected = vm.tone == option.label;
+                          return _PreferencePill(
+                            label: option.label,
+                            icon: option.emoji,
+                            selected: selected,
+                            onTap: () {
+                              vm.selectTone(option.label);
+                              onToneChanged(option.label);
+                            },
+                          );
+                        }).toList(),
+                      ),
+                      SizedBox(height: 2.2.h),
+                      _PreferenceSection(
+                        title: '\u{1F60A} Use Emoji',
+                        children: vm.emojiOptions.map((option) {
+                          final selected = vm.emojiLevel == option.label;
+                          return _PreferencePill(
+                            label: option.label,
+                            icon: option.emoji,
+                            selected: selected,
+                            onTap: () {
+                              vm.selectEmojiLevel(option.label);
+                              onEmojiLevelChanged(option.label);
+                            },
+                          );
+                        }).toList(),
+                      ),
+                      SizedBox(height: 2.h),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _PreferenceSection extends StatelessWidget {
+  const _PreferenceSection({
+    required this.title,
+    required this.children,
+    this.segmented = false,
+  });
+
+  final String title;
+  final List<Widget> children;
+  final bool segmented;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final itemCount = children.length;
+        final maxColumns = segmented ? 3 : 4;
+        final availableColumns = constraints.maxWidth >= 700
+            ? maxColumns
+            : constraints.maxWidth >= 500
+                ? math.min(maxColumns, 3)
+                : math.min(maxColumns, 2);
+        final columns = math.max(1, math.min(itemCount, availableColumns));
+        final spacing = 2.w;
+        final itemWidth = ((constraints.maxWidth - (spacing * (columns - 1))) / columns).clamp(98.0, constraints.maxWidth).toDouble();
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: context.textTheme.titleMedium),
+            const Gap(8),
+            Wrap(
+              spacing: spacing,
+              runSpacing: 1.2.h,
+              children: children
+                  .map(
+                    (child) => SizedBox(
+                      width: itemWidth,
+                      child: child,
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _PreferencePill extends StatelessWidget {
+  const _PreferencePill({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final String icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final backgroundColor = selected ? AppColors.primary : (context.isDarkMode ? AppColors.cardDark : AppColors.surfaceLight);
+    final textColor = selected ? AppColors.white : context.colorScheme.onSurface;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: AppDuration.fast,
+          padding: EdgeInsets.symmetric(horizontal: 2.8.w, vertical: 1.2.h),
+          decoration: BoxDecoration(
+            color: backgroundColor,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            border: Border.all(
+              color: selected ? AppColors.primary : context.colorScheme.outlineVariant,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(icon, style: TextStyle(fontSize: 16.sp)),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.textTheme.labelLarge?.copyWith(color: textColor),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> showAppLanguagePickerBottomSheet(
+  BuildContext context, {
+  required String selectedLanguage,
+  required ValueChanged<String> onSelected,
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) {
+      return FractionallySizedBox(
+        heightFactor: 0.9,
+        child: ChangeNotifierProvider(
+          create: (_) => _LanguagePickerViewModel(selectedLanguage),
+          child: _LanguagePickerSheet(
+            onSelected: onSelected,
+          ),
+        ),
+      );
+    },
+  );
+}
+
+Future<void> showAppOutputFormatBottomSheet(
+  BuildContext context, {
+  required String selectedFormat,
+  required ValueChanged<String> onSelected,
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) {
+      return FractionallySizedBox(
+        heightFactor: 0.9,
+        child: ChangeNotifierProvider(
+          create: (_) => _OutputFormatViewModel(selectedFormat),
+          child: _OutputFormatSheet(onSelected: onSelected),
+        ),
+      );
+    },
+  );
+}
+
+class _OutputFormatViewModel extends ChangeNotifier {
+  _OutputFormatViewModel(this.selectedFormat) {
+    searchController.addListener(_onSearchChanged);
+  }
+
+  final String selectedFormat;
+  final TextEditingController searchController = TextEditingController();
+  String _query = '';
+
+  List<AppOutputFormatOption> get filteredFormats {
+    final query = _query.trim().toLowerCase();
+    if (query.isEmpty) return AppOutputFormats.all;
+    return AppOutputFormats.all.where((option) {
+      return option.searchIndex.toLowerCase().contains(query);
+    }).toList(growable: false);
+  }
+
+  void _onSearchChanged() {
+    final nextQuery = searchController.text;
+    if (_query == nextQuery) return;
+    _query = nextQuery;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    searchController
+      ..removeListener(_onSearchChanged)
+      ..dispose();
+    super.dispose();
+  }
+}
+
+class _OutputFormatSheet extends StatelessWidget {
+  const _OutputFormatSheet({required this.onSelected});
+
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<_OutputFormatViewModel>(
+      builder: (context, vm, _) {
+        return Container(
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+          ),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(4.w, 1.6.h, 4.w, 2.h),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text('Choose Output Format', style: context.textTheme.titleLarge),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
+                ),
+                Text(
+                  'Pick the channel where your generated text will be used.',
+                  style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.onSurfaceVariant),
+                ),
+                SizedBox(height: 1.6.h),
+                AppSearchBar(
+                  hintText: 'Search output formats',
+                  controller: vm.searchController,
+                ),
+                SizedBox(height: 1.6.h),
+                Row(
+                  children: [
+                    AppTag(label: '${vm.filteredFormats.length} formats'),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Close'),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 0.8.h),
+                Expanded(
+                  child: ListView.separated(
+                    itemCount: vm.filteredFormats.length,
+                    separatorBuilder: (_, __) => SizedBox(height: 1.2.h),
+                    itemBuilder: (_, index) {
+                      final option = vm.filteredFormats[index];
+                      final isSelected = option.format.toLowerCase() == vm.selectedFormat.toLowerCase();
+                      return AppGlassCard(
+                        onTap: () {
+                          onSelected(option.format);
+                          Navigator.pop(context);
+                        },
+                        padding: EdgeInsets.all(3.4.w),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 12.w,
+                              height: 12.w,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: AppColors.primary.withOpacity(0.12),
+                                borderRadius: BorderRadius.circular(AppRadius.md),
+                              ),
+                              child: Icon(option.icon, color: AppColors.primary, size: 22.sp),
+                            ),
+                            SizedBox(width: 3.2.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(option.title, style: context.textTheme.titleMedium),
+                                      ),
+                                      if (isSelected)
+                                        const Icon(Icons.check_circle_rounded, color: AppColors.primary),
+                                    ],
+                                  ),
+                                  const Gap(2),
+                                  Text(
+                                    option.description,
+                                    style: context.textTheme.bodySmall?.copyWith(
+                                      color: context.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _LanguagePickerViewModel extends ChangeNotifier {
+  _LanguagePickerViewModel(this.selectedLanguage) {
+    searchController.addListener(_onSearchChanged);
+  }
+
+  final String selectedLanguage;
+  final TextEditingController searchController = TextEditingController();
+  String _query = '';
+
+  String get query => _query;
+
+  List<AppLanguageOption> get filteredLanguages {
+    final query = _query.trim().toLowerCase();
+    if (query.isEmpty) return AppLanguageOptions.all;
+    return AppLanguageOptions.all.where((option) {
+      return option.language.toLowerCase().contains(query) ||
+          option.country.toLowerCase().contains(query) ||
+          option.nativeName.toLowerCase().contains(query);
+    }).toList(growable: false);
+  }
+
+  void _onSearchChanged() {
+    final nextQuery = searchController.text;
+    if (_query == nextQuery) return;
+    _query = nextQuery;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    searchController
+      ..removeListener(_onSearchChanged)
+      ..dispose();
+    super.dispose();
+  }
+}
+
+class _LanguagePickerSheet extends StatelessWidget {
+  const _LanguagePickerSheet({required this.onSelected});
+
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<_LanguagePickerViewModel>(
+      builder: (context, vm, _) {
+        return Container(
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+          ),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(4.w, 1.6.h, 4.w, 2.h),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 18.w,
+                    height: 0.6.h,
+                    decoration: BoxDecoration(
+                      color: context.colorScheme.onSurfaceVariant.withOpacity(0.28),
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
+                  ),
+                ),
+                SizedBox(height: 1.8.h),
+                Text('Choose Output Language', style: context.textTheme.titleLarge),
+                const Gap(4),
+                Text(
+                  'Search by language, country, or native name.',
+                  style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.onSurfaceVariant),
+                ),
+                SizedBox(height: 1.6.h),
+                AppSearchBar(
+                  hintText: 'Search languages',
+                  controller: vm.searchController,
+                ),
+                SizedBox(height: 1.6.h),
+                Row(
+                  children: [
+                    AppTag(label: '${vm.filteredLanguages.length} languages'),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Close'),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 0.8.h),
+                Expanded(
+                  child: ListView.separated(
+                    itemCount: vm.filteredLanguages.length,
+                    separatorBuilder: (_, __) => SizedBox(height: 1.2.h),
+                    itemBuilder: (_, index) {
+                      final option = vm.filteredLanguages[index];
+                      final isSelected = option.language.toLowerCase() == vm.selectedLanguage.toLowerCase();
+                      return AppGlassCard(
+                        onTap: () {
+                          onSelected(option.language);
+                          Navigator.pop(context);
+                        },
+                        padding: EdgeInsets.all(3.4.w),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 12.w,
+                              height: 12.w,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: AppColors.primary.withOpacity(0.12),
+                                borderRadius: BorderRadius.circular(AppRadius.md),
+                              ),
+                              child: Text(option.flag, style: TextStyle(fontSize: 22.sp)),
+                            ),
+                            SizedBox(width: 3.2.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(option.displayName, style: context.textTheme.titleMedium),
+                                      ),
+                                      if (isSelected)
+                                        const Icon(Icons.check_circle_rounded, color: AppColors.primary),
+                                    ],
+                                  ),
+                                  const Gap(2),
+                                  Text(
+                                    option.nativeName,
+                                    style: context.textTheme.bodySmall?.copyWith(
+                                      color: context.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class AppBadge extends StatelessWidget {
   const AppBadge({super.key, required this.label, required this.color});
 
@@ -403,7 +1673,7 @@ class AppBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final backgroundColor = color.withOpacity(0.12);
     final textColor = ThemeData.estimateBrightnessForColor(backgroundColor) == Brightness.dark
-        ? Colors.white
+        ? AppColors.white
         : AppColors.textLight;
 
     return Container(
@@ -426,7 +1696,7 @@ class AppTag extends StatelessWidget {
   Widget build(BuildContext context) {
     final backgroundColor = context.isDarkMode ? AppColors.cardDark : AppColors.lightGreen;
     final textColor = ThemeData.estimateBrightnessForColor(backgroundColor) == Brightness.dark
-        ? Colors.white
+        ? AppColors.white
         : AppColors.textLight;
 
     return Container(
@@ -498,7 +1768,7 @@ class AppTimelineTile extends StatelessWidget {
               Text(
                 subtitle,
                 style: context.textTheme.bodySmall?.copyWith(
-                  color: context.isDarkMode ? AppColors.mutedDark : AppColors.mutedLight,
+                  color: context.colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -722,3 +1992,4 @@ class AppSlidableCard extends StatelessWidget {
     );
   }
 }
+

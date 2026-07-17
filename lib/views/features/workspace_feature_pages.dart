@@ -40,7 +40,14 @@ class SmartEmailAnalyzerPage extends StatelessWidget {
                             SizedBox(width: 2.8.w),
                             Expanded(child: Text(suggestion, style: context.textTheme.bodyMedium)),
                             TextButton(
-                              onPressed: () => AppUiActions.showMessage(context, 'Review dialog opened'),
+                              onPressed: () {
+                                AppConfirmationDialog.show(
+                                  context,
+                                  title: 'Review suggestion',
+                                  message: suggestion,
+                                  onConfirm: () => AppUiActions.showMessage(context, 'Suggestion accepted'),
+                                );
+                              },
                               child: const Text('Review'),
                             ),
                           ],
@@ -290,8 +297,32 @@ class AICommunicationGeneratorPage extends StatelessWidget {
                   spacing: 2.w,
                   runSpacing: 1.h,
                   children: [
-                    AppOutlinedButton(label: 'Copy', onPressed: () => AppUiActions.copyText(context, vm.preview)),
-                    AppOutlinedButton(label: 'Share', onPressed: () => AppUiActions.shareText(context, vm.preview)),
+                    AppOutlinedButton(
+                      label: 'Copy',
+                      onPressed: () async {
+                        final edited = await AppUiActions.editText(
+                          context,
+                          initialValue: vm.preview,
+                          title: 'Edit before copy',
+                        );
+                        if (edited != null) {
+                          await AppUiActions.copyText(context, edited);
+                        }
+                      },
+                    ),
+                    AppOutlinedButton(
+                      label: 'Share',
+                      onPressed: () async {
+                        final edited = await AppUiActions.editText(
+                          context,
+                          initialValue: vm.preview,
+                          title: 'Edit before share',
+                        );
+                        if (edited != null) {
+                          await AppUiActions.shareText(context, edited);
+                        }
+                      },
+                    ),
                   ],
                 ),
               ],
@@ -522,8 +553,32 @@ class LoveMessageGeneratorPage extends StatelessWidget {
                       Wrap(
                         spacing: 2.w,
                         children: [
-                          AppOutlinedButton(label: 'Copy', onPressed: () => AppUiActions.copyText(context, vm.preview)),
-                          AppOutlinedButton(label: 'Share', onPressed: () => AppUiActions.shareText(context, vm.preview)),
+                          AppOutlinedButton(
+                            label: 'Copy',
+                            onPressed: () async {
+                              final edited = await AppUiActions.editText(
+                                context,
+                                initialValue: vm.preview,
+                                title: 'Edit before copy',
+                              );
+                              if (edited != null) {
+                                await AppUiActions.copyText(context, edited);
+                              }
+                            },
+                          ),
+                          AppOutlinedButton(
+                            label: 'Share',
+                            onPressed: () async {
+                              final edited = await AppUiActions.editText(
+                                context,
+                                initialValue: vm.preview,
+                                title: 'Edit before share',
+                              );
+                              if (edited != null) {
+                                await AppUiActions.shareText(context, edited);
+                              }
+                            },
+                          ),
                           AppFavoriteIconButton(
                             isFavorite: vm.isFavorite,
                             onPressed: vm.toggleFavorite,

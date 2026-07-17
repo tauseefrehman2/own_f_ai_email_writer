@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_shadows.dart';
 import '../../core/constants/app_radius.dart';
 import '../../core/extensions/context_extensions.dart';
 import '../../data/repositories/app_repository.dart';
@@ -68,12 +69,10 @@ class _AnimatedBottomNav extends StatelessWidget {
       margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, 2.h),
       padding: EdgeInsets.all(1.2.h),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.cardDark.withOpacity(0.96) : Colors.white,
+        color: isDark ? AppColors.cardDark.withOpacity(0.96) : AppColors.white,
         borderRadius: BorderRadius.circular(AppRadius.xl),
         border: Border.all(color: isDark ? AppColors.borderDark : AppColors.borderLight),
-        boxShadow: const [
-          BoxShadow(color: Color(0x14000000), blurRadius: 24, offset: Offset(0, 10)),
-        ],
+        boxShadow: AppShadows.medium(isDark: isDark),
       ),
       child: Row(
         children: List.generate(items.length, (index) {

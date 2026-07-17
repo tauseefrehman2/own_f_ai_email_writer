@@ -3,7 +3,11 @@ import 'package:flutter/material.dart';
 extension ContextExtensions on BuildContext {
   bool get isDarkMode => Theme.of(this).brightness == Brightness.dark;
 
-  ColorScheme get colors => Theme.of(this).colorScheme;
+  ThemeData get theme => Theme.of(this);
 
-  TextTheme get textTheme => Theme.of(this).textTheme;
+  ColorScheme get colorScheme => theme.colorScheme;
+
+  ColorScheme get colors => colorScheme;
+
+  TextTheme get textTheme => theme.textTheme;
 }

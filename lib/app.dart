@@ -21,7 +21,16 @@ class App extends StatelessWidget {
           themeMode: themeViewModel.themeMode,
           onGenerateRoute: AppRoutes.onGenerateRoute,
           initialRoute: AppRoutes.root,
-          builder: (context, child) => child ?? const RootShell(),
+          builder: (context, child) {
+            final mediaQuery = MediaQuery.of(context);
+            final scaledMediaQuery = mediaQuery.copyWith(
+              textScaler: TextScaler.linear(themeViewModel.fontScale),
+            );
+            return MediaQuery(
+              data: scaledMediaQuery,
+              child: child ?? const RootShell(),
+            );
+          },
         );
       },
     );

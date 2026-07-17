@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 
 import '../core/constants/app_colors.dart';
+import '../core/constants/app_languages.dart';
 import '../data/repositories/app_repository.dart';
 import '../models/app_card_models.dart';
 import '../models/app_entity_models.dart';
@@ -140,7 +145,7 @@ class SettingsViewModel extends BaseScreenViewModel {
   ThemeMode get themeMode => _themeViewModel.themeMode;
   double get fontScale => _themeViewModel.fontScale;
 
-  List<String> get languages => const ['English', 'Urdu', 'Arabic', 'Spanish'];
+  List<String> get languages => AppLanguageOptions.shortNames;
   List<String> get fontSizes => const ['Small', 'Default', 'Large'];
   bool notificationsEnabled = true;
 
@@ -154,16 +159,24 @@ class SettingsViewModel extends BaseScreenViewModel {
 }
 
 class EmailGeneratorViewModel extends BaseScreenViewModel {
-  EmailGeneratorViewModel(this._repository) {
+  EmailGeneratorViewModel(this._repository, {DraftModel? initialDraft})
+      : subjectController = TextEditingController(
+          text: initialDraft?.preview ?? initialDraft?.subject ?? '',
+        ),
+        instructionsController = TextEditingController(
+          text: '',
+        ) {
+    if (initialDraft != null) {
+      recipientType = _safeSelection(initialDraft.recipient, recipientTypes, recipientType);
+      isFavorite = initialDraft.isFavorite;
+    }
     subjectController.addListener(notifyListeners);
-    instructionsController.addListener(notifyListeners);
   }
 
   final AppRepository _repository;
-  final TextEditingController subjectController = TextEditingController(text: 'Request for project update');
-  final TextEditingController instructionsController = TextEditingController(
-    text: 'Keep it professional, concise, and optimistic.',
-  );
+  final TextEditingController subjectController;
+  final TextEditingController instructionsController;
+  final SpeechToText _speech = SpeechToText();
 
   String recipientType = 'Client';
   String purpose = 'Follow-up';
@@ -172,19 +185,68 @@ class EmailGeneratorViewModel extends BaseScreenViewModel {
   String language = 'English';
   String emojiLevel = 'None';
   bool isFavorite = false;
+  bool _speechInitialized = false;
+  bool _speechAvailable = false;
+  bool _isListening = false;
+  bool _speechPermissionGranted = false;
+  String _speechError = '';
+  String _voiceSessionBaseText = '';
+  String _voiceSessionTranscript = '';
+  bool _disposed = false;
+  String? _resolvedLocaleId;
 
-  String get previewTitle => subjectController.text.isEmpty ? 'Email preview' : subjectController.text;
-
-  String get previewBody {
-    return 'Recipient: $recipientType\nPurpose: $purpose\nTone: $tone\nLength: $length\nLanguage: $language\nEmoji: $emojiLevel\n\n${instructionsController.text}';
+  String get previewTitle {
+    final prompt = subjectController.text.trim();
+    if (prompt.isEmpty) return 'Generated email';
+    final firstLine = prompt.split('\n').first.trim();
+    return firstLine.length <= 48 ? firstLine : '${firstLine.substring(0, 45)}...';
   }
 
-  List<String> get recipientTypes => const ['Client', 'Lead', 'Team', 'Manager', 'Friend'];
+  String get previewBody {
+    final prompt = subjectController.text.trim();
+    final extra = instructionsController.text.trim();
+    final content = prompt.isEmpty ? 'Start by describing the email you want to write.' : prompt;
+    final suffix = extra.isEmpty ? '' : '\n\nAdditional notes:\n$extra';
+    return 'Language: $language\nTone: $tone\nLength: $length\nEmoji: $emojiLevel\n\n$content$suffix';
+  }
+
+  List<String> get recipientTypes => const ['Client', 'Lead', 'Team', 'Manager', 'Friend', 'Teacher', 'Customer', 'Other'];
   List<String> get purposes => const ['Follow-up', 'Proposal', 'Update', 'Invitation', 'Introduction'];
   List<String> get tones => const ['Professional', 'Friendly', 'Persuasive', 'Warm', 'Formal'];
   List<String> get lengths => const ['Short', 'Medium', 'Long'];
-  List<String> get languages => const ['English', 'Urdu', 'Arabic', 'Spanish', 'French'];
+  List<String> get languages => AppLanguageOptions.shortNames;
   List<String> get emojiLevels => const ['None', 'Low', 'Medium', 'High'];
+  bool get speechAvailable => _speechAvailable;
+  bool get isListening => _isListening;
+  String get speechError => _speechError;
+  bool get speechPermissionGranted => _speechPermissionGranted;
+
+  String _safeSelection(String candidate, List<String> options, String fallback) {
+    return options.contains(candidate) ? candidate : fallback;
+  }
+
+  String get speechLocaleId {
+    switch (language.toLowerCase()) {
+      case 'urdu':
+        return 'ur_PK';
+      case 'arabic':
+        return 'ar_SA';
+      case 'hindi':
+        return 'hi_IN';
+      case 'spanish':
+        return 'es_ES';
+      case 'french':
+        return 'fr_FR';
+      case 'german':
+        return 'de_DE';
+      case 'turkish':
+        return 'tr_TR';
+      case 'bengali':
+        return 'bn_BD';
+      default:
+        return 'en_US';
+    }
+  }
 
   void setRecipientType(String value) {
     recipientType = value;
@@ -216,8 +278,195 @@ class EmailGeneratorViewModel extends BaseScreenViewModel {
     notifyListeners();
   }
 
+  Future<bool> _ensureMicrophonePermission() async {
+    final status = await Permission.microphone.status;
+    if (status.isGranted) {
+      _speechPermissionGranted = true;
+      return true;
+    }
+
+    if (status.isDenied) {
+      final requested = await Permission.microphone.request();
+      _speechPermissionGranted = requested.isGranted;
+      if (!_speechPermissionGranted) {
+        _speechError = 'Microphone permission is required for voice input.';
+      }
+      notifyListeners();
+      return _speechPermissionGranted;
+    }
+
+    if (status.isPermanentlyDenied || status.isRestricted) {
+      _speechPermissionGranted = false;
+      _speechError = 'Microphone permission is blocked. Opening app settings so you can allow it.';
+      notifyListeners();
+      await openAppSettings();
+      return false;
+    }
+
+    _speechPermissionGranted = false;
+    _speechError = 'Microphone permission is unavailable on this device.';
+    notifyListeners();
+    return false;
+  }
+
+  Future<void> initSpeech() async {
+    if (_speechInitialized || _disposed) {
+      return;
+    }
+    _speechInitialized = true;
+    try {
+      _speechAvailable = await _speech.initialize(
+        debugLogging: true,
+        options: <SpeechConfigOption>[
+          SpeechToText.androidIntentLookup,
+          SpeechToText.androidNoBluetooth,
+        ],
+        onStatus: (status) {
+          if (_disposed) return;
+          if (status == 'done' || status == 'notListening') {
+            _isListening = false;
+            notifyListeners();
+          }
+        },
+        onError: (error) {
+          if (_disposed) return;
+          _speechError = error.errorMsg.contains('timeout')
+              ? 'Speech timed out. Please tap the mic and start speaking a little faster.'
+              : (error.errorMsg.isEmpty ? 'Voice input failed. Please try again.' : error.errorMsg);
+          _isListening = false;
+          notifyListeners();
+        },
+      );
+      _speechPermissionGranted = await _speech.hasPermission;
+      if (_speechAvailable) {
+        final systemLocale = await _speech.systemLocale();
+        final locales = await _speech.locales();
+        final supportedLocaleIds = locales.map((locale) => locale.localeId).toSet();
+        final preferredLocale = speechLocaleId;
+        _resolvedLocaleId = supportedLocaleIds.contains(preferredLocale)
+            ? preferredLocale
+            : systemLocale != null && supportedLocaleIds.contains(systemLocale.localeId)
+                ? systemLocale.localeId
+                : supportedLocaleIds.contains('en_US')
+                    ? 'en_US'
+                    : supportedLocaleIds.isNotEmpty
+                        ? supportedLocaleIds.first
+                        : null;
+      }
+      if (!_speechAvailable) {
+        _speechInitialized = false;
+      }
+      notifyListeners();
+    } catch (_) {
+      if (_disposed) return;
+      _speechInitialized = false;
+      _speechAvailable = false;
+      _speechError = 'Speech input is unavailable on this device.';
+      notifyListeners();
+    }
+  }
+
+  Future<void> toggleSpeechInput() async {
+    if (_disposed) return;
+    _speechError = '';
+    final hasMicrophonePermission = await _ensureMicrophonePermission();
+    if (!hasMicrophonePermission) {
+      return;
+    }
+    if (!_speechInitialized) {
+      await initSpeech();
+    }
+    if (!_speechAvailable) {
+      _speechError = _speechPermissionGranted
+          ? 'Speech recognition is unavailable on this device.'
+          : 'Microphone permission is missing. Please allow it in app settings.';
+      notifyListeners();
+      return;
+    }
+
+    _speechPermissionGranted = await _speech.hasPermission;
+    if (!_speechPermissionGranted) {
+      _speechError = 'Microphone permission is missing. Please allow it in app settings.';
+      notifyListeners();
+      return;
+    }
+
+    if (_isListening) {
+      await _speech.stop();
+      _isListening = false;
+      notifyListeners();
+      return;
+    }
+
+    _speechError = '';
+    _voiceSessionBaseText = subjectController.text.trim();
+    _voiceSessionTranscript = '';
+    await _speech.cancel();
+    await _speech.listen(
+      onResult: (result) {
+        if (_disposed) return;
+        final transcript = result.recognizedWords.trim();
+        if (transcript.isNotEmpty) {
+          if (_voiceSessionTranscript.isEmpty) {
+            _voiceSessionTranscript = transcript;
+          } else if (transcript.startsWith(_voiceSessionTranscript)) {
+            _voiceSessionTranscript = transcript;
+          } else if (!_voiceSessionTranscript.endsWith(transcript)) {
+            _voiceSessionTranscript = '$_voiceSessionTranscript $transcript'.trim();
+          }
+        }
+        if (_voiceSessionTranscript.isEmpty) {
+          if (result.finalResult) {
+            _isListening = false;
+            notifyListeners();
+          }
+          return;
+        }
+        final merged = _voiceSessionBaseText.isEmpty
+            ? _voiceSessionTranscript
+            : '$_voiceSessionBaseText $_voiceSessionTranscript'.trim();
+        subjectController.value = subjectController.value.copyWith(
+          text: merged,
+          selection: TextSelection.collapsed(offset: merged.length),
+          composing: TextRange.empty,
+        );
+        if (result.finalResult) {
+          _voiceSessionBaseText = merged;
+          _isListening = false;
+          notifyListeners();
+        }
+      },
+      listenOptions: SpeechListenOptions(
+        localeId: _resolvedLocaleId ?? speechLocaleId,
+        listenMode: ListenMode.dictation,
+        partialResults: true,
+        cancelOnError: true,
+        listenFor: const Duration(seconds: 60),
+        pauseFor: const Duration(seconds: 6),
+      ),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    _isListening = _speech.isListening;
+    if (!_isListening && _speechError.isEmpty) {
+      final pluginError = _speech.lastError?.errorMsg ?? '';
+      _speechError = pluginError.isNotEmpty
+          ? pluginError
+          : 'Voice input could not start on this device. Please check microphone and speech services.';
+    }
+    notifyListeners();
+  }
+
   void regenerate() {
     notifyListeners();
+  }
+
+  Future<void> saveDraft() {
+    return _repository.addDraft(
+      subject: previewTitle,
+      recipient: recipientType,
+      preview: previewBody,
+      favorite: isFavorite,
+    );
   }
 
   void toggleFavorite() {
@@ -226,6 +475,8 @@ class EmailGeneratorViewModel extends BaseScreenViewModel {
   }
 
   void clear() {
+    unawaited(_speech.stop());
+    _isListening = false;
     subjectController.clear();
     instructionsController.clear();
     recipientType = 'Client';
@@ -234,11 +485,14 @@ class EmailGeneratorViewModel extends BaseScreenViewModel {
     length = 'Medium';
     language = 'English';
     emojiLevel = 'None';
+    isFavorite = false;
     notifyListeners();
   }
 
   @override
   void dispose() {
+    _disposed = true;
+    unawaited(_speech.stop());
     subjectController.dispose();
     instructionsController.dispose();
     super.dispose();
@@ -262,9 +516,20 @@ class ReplyEmailViewModel extends BaseScreenViewModel {
   String language = 'English';
 
   List<String> get tones => const ['Professional', 'Friendly', 'Polite', 'Assertive'];
-  List<String> get languages => const ['English', 'Urdu', 'Arabic', 'Spanish'];
+  List<String> get languages => AppLanguageOptions.shortNames;
 
   String get preview => 'Original:\n${emailController.text}\n\nTone: $tone\nLanguage: $language\n\n${instructionsController.text}';
+
+  Future<void> saveToHistory(AppRepository repository) {
+    return repository.addHistoryMessage(
+      sender: 'Reply Draft',
+      channel: 'Email',
+      subject: 'Generated reply',
+      preview: preview,
+      time: 'Just now',
+      pinned: false,
+    );
+  }
 
   void setTone(String value) {
     tone = value;
@@ -292,7 +557,7 @@ class EmailCustomizationViewModel extends BaseScreenViewModel {
 
   List<String> get tones => const ['Professional', 'Friendly', 'Warm', 'Confident'];
   List<String> get lengths => const ['Short', 'Balanced', 'Detailed'];
-  List<String> get languages => const ['English', 'Urdu', 'Arabic', 'Spanish'];
+  List<String> get languages => AppLanguageOptions.shortNames;
   List<String> get emojiLevels => const ['None', 'Low', 'Medium', 'High'];
 
   void setTone(String value) {
@@ -360,7 +625,103 @@ class EmailHistoryViewModel extends BaseScreenViewModel {
 
   final AppRepository _repository;
 
-  List<DraftModel> get drafts => _repository.recentDrafts;
+  List<DraftModel> get drafts {
+    return _repository.recentDrafts.where((draft) {
+      return searchQuery.isEmpty ||
+          draft.subject.toLowerCase().contains(searchQuery.toLowerCase()) ||
+          draft.recipient.toLowerCase().contains(searchQuery.toLowerCase()) ||
+          draft.preview.toLowerCase().contains(searchQuery.toLowerCase());
+    }).toList(growable: false);
+  }
+
+  Future<void> deleteDraft(DraftModel draft) => _repository.deleteDraft(draft);
+
+  Future<void> saveDraft(DraftModel draft) => _repository.addDraft(
+        subject: draft.subject,
+        recipient: draft.recipient,
+        preview: draft.preview,
+        favorite: draft.isFavorite,
+      );
+}
+
+class HistoryDetailViewModel extends BaseScreenViewModel {
+  HistoryDetailViewModel(this.message);
+
+  final MessageModel message;
+
+  String tone = 'Professional';
+  String length = 'Medium';
+  String emoji = 'None';
+
+  List<String> get tones => const ['Professional', 'Friendly', 'Formal', 'Persuasive', 'Warm'];
+  List<String> get lengths => const ['Short', 'Medium', 'Long'];
+  List<String> get emojiLevels => const ['None', 'Low', 'Medium', 'High'];
+
+  String get originalBody => message.preview;
+
+  String _recipientName() {
+    final sender = message.sender.toLowerCase();
+    if (sender.contains('horizon')) return 'Sarah Khan';
+    if (sender.contains('apex')) return 'Amina Shah';
+    if (sender.contains('studio')) return 'John Carter';
+    if (sender.contains('solutions')) return 'Emily Watson';
+    if (sender.contains('manager')) return 'David Miller';
+    return 'Alex Johnson';
+  }
+
+  String _signatureName() {
+    final sender = message.sender.toLowerCase();
+    if (sender.contains('manager') || sender.contains('lead')) return 'Ayesha Khan';
+    if (sender.contains('client')) return 'Ali Raza';
+    if (sender.contains('studio')) return 'Muhammad Hamza';
+    return 'Sara Malik';
+  }
+
+  String get modifiedBody {
+    return [
+      'Subject: ${message.subject}',
+      '',
+      'Tone: $tone',
+      'Length: $length',
+      'Emoji: $emoji',
+      '',
+      'Hi ${_recipientName()},',
+      '',
+      'Here is a refined version of the original message from ${message.sender}.',
+      '',
+      originalBody,
+      '',
+      'This rewritten version is optimized for a $tone tone with $length length and $emoji emoji level.',
+      '',
+      'Best regards,',
+      _signatureName(),
+    ].join('\n');
+  }
+
+  DraftModel toDraft() {
+    return DraftModel(
+      subject: message.subject,
+      recipient: message.sender,
+      preview: modifiedBody,
+      timeAgo: message.time,
+      isFavorite: message.isPinned,
+    );
+  }
+
+  void setTone(String value) {
+    tone = value;
+    notifyListeners();
+  }
+
+  void setLength(String value) {
+    length = value;
+    notifyListeners();
+  }
+
+  void setEmoji(String value) {
+    emoji = value;
+    notifyListeners();
+  }
 }
 
 class SmartEmailAnalyzerViewModel extends BaseScreenViewModel {
@@ -544,7 +905,7 @@ class LoveMessageGeneratorViewModel extends BaseScreenViewModel {
   List<String> get occasions => const ['Anniversary', 'Birthday', 'Just Because', 'Valentine'];
   List<String> get tones => const ['Romantic', 'Deep', 'Cute', 'Soft'];
   List<String> get lengths => const ['Short', 'Medium', 'Long'];
-  List<String> get languages => const ['English', 'Urdu', 'Arabic', 'Spanish'];
+  List<String> get languages => AppLanguageOptions.shortNames;
   List<String> get emojiLevels => const ['None', 'Low', 'Medium', 'High'];
 
   String get preview => 'Recipient: ${recipientController.text}\nMemory: ${memoryController.text}\nRelationship: $relationship\nOccasion: $occasion\nTone: $tone';
@@ -674,9 +1035,205 @@ class TaskManagerViewModel extends BaseScreenViewModel {
 }
 
 class GeneratorToolDetailViewModel extends BaseScreenViewModel {
-  GeneratorToolDetailViewModel(this.toolTitle);
+  GeneratorToolDetailViewModel(this.toolTitle)
+      : promptController = TextEditingController(text: _defaultPrompt(toolTitle)),
+        notesController = TextEditingController(text: _defaultNotes(toolTitle)) {
+    promptController.addListener(notifyListeners);
+    notesController.addListener(notifyListeners);
+  }
 
   final String toolTitle;
+  final TextEditingController promptController;
+  final TextEditingController notesController;
 
-  String get preview => '$toolTitle preview output';
+  String outputLanguage = 'English';
+  String tone = 'Professional';
+  String length = 'Medium';
+  String audience = 'Client';
+  String _generatedPreview = '';
+  bool isFavorite = false;
+
+  static String _defaultPrompt(String title) {
+    switch (title.toLowerCase()) {
+      case 'create cold email':
+        return 'Write a concise cold outreach email for a potential client.';
+      case 'grammar fix':
+        return 'Fix grammar, punctuation, and clarity while keeping the meaning intact.';
+      case 'rewrite':
+        return 'Rewrite this email in a more polished, clear, and engaging way.';
+      case 'improve writing':
+        return 'Improve tone, flow, and confidence without changing the core message.';
+      case 'subject generator':
+        return 'Generate five compelling subject lines for the following email.';
+      case 'summarize':
+        return 'Summarize the main points in 3-5 concise bullets.';
+      case 'translate':
+        return 'Translate this text while preserving tone and intent.';
+      case 'questions generator':
+        return 'Create helpful follow-up questions based on this message.';
+      case 'expand':
+        return 'Expand the short message into a more detailed response.';
+      case 'shorten':
+        return 'Shorten this message while preserving the important information.';
+      default:
+        return 'Describe what you want to generate.';
+    }
+  }
+
+  static String _defaultNotes(String title) {
+    switch (title.toLowerCase()) {
+      case 'create cold email':
+        return 'Keep it value-driven, confident, and concise.';
+      case 'grammar fix':
+        return 'Preserve the original tone and meaning.';
+      case 'rewrite':
+        return 'Make it smoother without sounding robotic.';
+      case 'improve writing':
+        return 'Use a polished professional tone.';
+      case 'subject generator':
+        return 'Aim for curiosity and relevance.';
+      case 'summarize':
+        return 'Focus on key takeaways and action items.';
+      case 'translate':
+        return 'Make it sound natural in the target language.';
+      case 'questions generator':
+        return 'Ask smart questions that move the conversation forward.';
+      case 'expand':
+        return 'Add context and specificity where helpful.';
+      case 'shorten':
+        return 'Trim repetition and keep the core message.';
+      default:
+        return 'Frontend-only generator preview.';
+    }
+  }
+
+  String get preview {
+    return _generatedPreview.isEmpty ? _buildPreview() : _generatedPreview;
+  }
+
+  String get heroLine {
+    switch (toolTitle.toLowerCase()) {
+      case 'create cold email':
+        return 'Build a sharp outreach draft in seconds';
+      case 'grammar fix':
+        return 'Clean up grammar and polish the flow';
+      case 'rewrite':
+        return 'Rewrite with better clarity and tone';
+      case 'improve writing':
+        return 'Turn rough copy into polished writing';
+      case 'subject generator':
+        return 'Generate attention-worthy subject lines';
+      case 'summarize':
+        return 'Turn long text into clear highlights';
+      case 'translate':
+        return 'Translate naturally while preserving intent';
+      case 'questions generator':
+        return 'Create smart follow-up questions';
+      case 'expand':
+        return 'Add detail without losing clarity';
+      case 'shorten':
+        return 'Trim the text to the essentials';
+      default:
+        return 'A focused writing tool with premium controls';
+    }
+  }
+
+  IconData get toolIcon {
+    switch (toolTitle.toLowerCase()) {
+      case 'create cold email':
+        return Icons.local_fire_department_rounded;
+      case 'grammar fix':
+        return Icons.spellcheck_rounded;
+      case 'rewrite':
+        return Icons.edit_rounded;
+      case 'improve writing':
+        return Icons.auto_awesome_mosaic_rounded;
+      case 'subject generator':
+        return Icons.subject_rounded;
+      case 'summarize':
+        return Icons.summarize_rounded;
+      case 'translate':
+        return Icons.translate_rounded;
+      case 'questions generator':
+        return Icons.question_answer_rounded;
+      case 'expand':
+        return Icons.open_in_full_rounded;
+      case 'shorten':
+        return Icons.minimize_rounded;
+      default:
+        return Icons.auto_fix_high_rounded;
+    }
+  }
+
+  List<String> get tones => const ['Professional', 'Friendly', 'Formal', 'Persuasive', 'Warm'];
+  List<String> get lengths => const ['Short', 'Medium', 'Long'];
+  List<String> get audiences => const ['Client', 'Manager', 'Team', 'Friend', 'Customer'];
+  List<String> get languages => AppLanguageOptions.shortNames;
+
+  String _buildPreview() {
+    final prompt = promptController.text.trim();
+    final notes = notesController.text.trim();
+    return [
+      '$toolTitle',
+      'Language: $outputLanguage',
+      'Tone: $tone',
+      'Length: $length',
+      'Audience: $audience',
+      '',
+      prompt.isEmpty ? 'Enter a prompt to generate a preview.' : prompt,
+      if (notes.isNotEmpty) ...['', 'Notes:', notes],
+    ].join('\n');
+  }
+
+  void setLanguage(String value) {
+    outputLanguage = value;
+    notifyListeners();
+  }
+
+  void setTone(String value) {
+    tone = value;
+    notifyListeners();
+  }
+
+  void setLength(String value) {
+    length = value;
+    notifyListeners();
+  }
+
+  void setAudience(String value) {
+    audience = value;
+    notifyListeners();
+  }
+
+  void generate() {
+    _generatedPreview = _buildPreview();
+    notifyListeners();
+  }
+
+  void clear() {
+    promptController
+      ..clear()
+      ..text = _defaultPrompt(toolTitle);
+    notesController
+      ..clear()
+      ..text = _defaultNotes(toolTitle);
+    outputLanguage = 'English';
+    tone = 'Professional';
+    length = 'Medium';
+    audience = 'Client';
+    _generatedPreview = '';
+    notifyListeners();
+  }
+
+  void toggleFavorite() {
+    isFavorite = !isFavorite;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    promptController.dispose();
+    notesController.dispose();
+    super.dispose();
+  }
 }

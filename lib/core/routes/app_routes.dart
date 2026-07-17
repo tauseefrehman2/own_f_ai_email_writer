@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../models/app_entity_models.dart';
 import '../../views/screens/ai_communication_generator_page.dart';
 import '../../views/screens/ai_tools_page.dart';
 import '../../views/screens/client_profile_page.dart';
@@ -12,6 +13,7 @@ import '../../views/screens/freelancer_workspace_page.dart';
 import '../../views/screens/generator_tool_detail_page.dart';
 import '../../views/screens/greeting_generator_page.dart';
 import '../../views/screens/history_page.dart';
+import '../../views/screens/history_detail_page.dart';
 import '../../views/screens/home_page.dart';
 import '../../views/screens/important_dates_page.dart';
 import '../../views/screens/love_message_generator_page.dart';
@@ -39,6 +41,7 @@ class AppRoutes {
   static const String templates = '/templates';
   static const String workspace = '/workspace';
   static const String history = '/history';
+  static const String historyDetail = '/history-detail';
   static const String settingsRoute = '/settings';
   static const String settings = settingsRoute;
   static const String emailGenerator = '/email-generator';
@@ -80,10 +83,42 @@ class AppRoutes {
         return _route(const WorkspacePage(), settings);
       case history:
         return _route(const HistoryPage(), settings);
+      case historyDetail:
+        return _route(
+          HistoryDetailPage(
+            message: settings.arguments is MessageModel
+                ? settings.arguments as MessageModel
+                : const MessageModel(
+                    sender: 'Unknown',
+                    channel: 'Email',
+                    subject: 'History item',
+                    preview: 'No content available.',
+                    time: 'Now',
+                    isPinned: false,
+                  ),
+          ),
+          settings,
+        );
       case settingsRoute:
         return _route(const SettingsPage(), settings);
       case emailGenerator:
-        return _route(const EmailGeneratorPage(), settings);
+        final args = settings.arguments;
+        return _route(
+          EmailGeneratorPage(
+            initialDraft: args is DraftModel
+                ? args
+                : args is MessageModel
+                    ? DraftModel(
+                        subject: args.subject,
+                        recipient: args.sender,
+                        preview: args.preview,
+                        timeAgo: args.time,
+                        isFavorite: args.isPinned,
+                      )
+                    : null,
+          ),
+          settings,
+        );
       case replyEmail:
         return _route(const ReplyEmailPage(), settings);
       case emailCustomization:

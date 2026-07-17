@@ -74,11 +74,53 @@ class AppRepository extends ChangeNotifier {
 
   bool isTemplateFavorite(TemplateModel model) => writingRepository.isTemplateFavorite(model);
   void toggleTemplateFavorite(TemplateModel model) => writingRepository.toggleTemplateFavorite(model);
+  DraftModel buildTemplateDraft(TemplateModel template) => writingRepository.buildTemplateDraft(template);
+  String buildTemplateEmailBody(TemplateModel template) => writingRepository.buildTemplateEmailBody(template);
 
   bool isToolFavorite(TemplateModel model) => writingRepository.isToolFavorite(model);
   bool isToolFavoriteByTitle(String title) => writingRepository.isToolFavoriteByTitle(title);
   void toggleToolFavorite(TemplateModel model) => writingRepository.toggleToolFavorite(model);
   void toggleToolFavoriteByTitle(String title) => writingRepository.toggleToolFavoriteByTitle(title);
+
+  Future<void> addDraft({
+    required String subject,
+    required String recipient,
+    required String preview,
+    bool favorite = false,
+  }) {
+    return writingRepository.addDraft(
+      subject: subject,
+      recipient: recipient,
+      preview: preview,
+      favorite: favorite,
+    );
+  }
+
+  Future<void> replaceDraft(DraftModel oldDraft, DraftModel newDraft) {
+    return writingRepository.replaceDraft(oldDraft, newDraft);
+  }
+
+  Future<void> deleteDraft(DraftModel draft) => writingRepository.deleteDraft(draft);
+
+  Future<void> addHistoryMessage({
+    required String sender,
+    required String channel,
+    required String subject,
+    required String preview,
+    required String time,
+    bool pinned = false,
+  }) {
+    return writingRepository.addHistoryMessage(
+      sender: sender,
+      channel: channel,
+      subject: subject,
+      preview: preview,
+      time: time,
+      pinned: pinned,
+    );
+  }
+
+  Future<void> deleteHistoryMessage(MessageModel message) => writingRepository.deleteHistoryMessage(message);
 
   List<ClientModel> get clients => workspaceRepository.clients;
   List<ProjectModel> get projects => workspaceRepository.projects;

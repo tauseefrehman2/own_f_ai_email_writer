@@ -24,4 +24,42 @@ class AppUiActions {
       const SnackBar(content: Text('Share is not integrated yet. Text copied instead.')),
     );
   }
+
+  static Future<String?> editText(
+    BuildContext context, {
+    required String initialValue,
+    String title = 'Edit Text',
+  }) async {
+    final controller = TextEditingController(text: initialValue);
+    try {
+      return await showDialog<String>(
+        context: context,
+        builder: (dialogContext) {
+          return AlertDialog(
+            title: Text(title),
+            content: TextField(
+              controller: controller,
+              maxLines: 10,
+              minLines: 5,
+              decoration: const InputDecoration(
+                alignLabelWithHint: true,
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(dialogContext, controller.text),
+                child: const Text('Use Text'),
+              ),
+            ],
+          );
+        },
+      );
+    } finally {
+      controller.dispose();
+    }
+  }
 }
