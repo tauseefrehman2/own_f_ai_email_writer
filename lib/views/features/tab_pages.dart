@@ -1180,11 +1180,13 @@ class HistoryPageContent extends StatelessWidget {
         builder: (context, vm, _) {
           return AppPageScaffold(
             title: 'History',
-            subtitle: 'Search, filter, and reuse your best drafts',
+            showAppBar: false,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AppSearchBar(hintText: 'Search history', onChanged: vm.updateSearch),
+                const _HistoryHeader(),
+                SizedBox(height: 1.8.h),
+                _HistorySearchBar(onChanged: vm.updateSearch),
                 SizedBox(height: 1.6.h),
                 SizedBox(
                   height: 5.2.h,
@@ -1194,7 +1196,7 @@ class HistoryPageContent extends StatelessWidget {
                     separatorBuilder: (_, __) => SizedBox(width: 2.w),
                     itemBuilder: (_, index) {
                       final filter = vm.filters[index];
-                      return AppChip(
+                      return _HistoryFilterChip(
                         label: filter,
                         selected: filter == vm.selectedFilter,
                         onTap: () => vm.selectFilter(filter),
@@ -1210,100 +1212,365 @@ class HistoryPageContent extends StatelessWidget {
                     icon: Icons.history_rounded,
                   )
                 else
-                  ...vm.history.map((item) {
-                    return Padding(
-                      padding: EdgeInsets.only(bottom: 1.4.h),
-                      child: AppGlassCard(
-                        onTap: () => Navigator.pushNamed(context, AppRoutes.historyDetail, arguments: item),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                CircleAvatar(
-                                  radius: 6.w,
-                                  backgroundColor: AppColors.primary.withOpacity(0.12),
-                                  child: Icon(
-                                    item.channel == 'Email' ? Icons.email_rounded : Icons.chat_rounded,
-                                    color: AppColors.primary,
-                                  ),
-                                ),
-                                SizedBox(width: 3.w),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        item.subject,
-                                        style: context.textTheme.titleMedium,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        item.sender,
-                                        style: context.textTheme.labelMedium?.copyWith(color: AppColors.primary),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Container(
-                                  decoration: BoxDecoration(
-                                    color: context.isDarkMode ? AppColors.surfaceDark : AppColors.surfaceLight,
-                                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      IconButton(
-                                        visualDensity: VisualDensity.compact,
-                                        onPressed: () => Navigator.pushNamed(context, AppRoutes.historyDetail, arguments: item),
-                                        icon: const Icon(Icons.edit_rounded),
-                                      ),
-                                      IconButton(
-                                        visualDensity: VisualDensity.compact,
-                                        onPressed: () {
-                                          AppConfirmationDialog.show(
-                                            context,
-                                            title: 'Delete draft',
-                                            message: 'This item will be removed from local history.',
-                                            onConfirm: () async {
-                                              await context.read<AppRepository>().deleteHistoryMessage(item);
-                                              AppUiActions.showMessage(context, 'Deleted locally');
-                                            },
-                                          );
-                                        },
-                                        icon: const Icon(Icons.delete_rounded, color: AppColors.error),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              item.preview,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.textTheme.bodySmall,
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                AppTag(label: item.channel),
-                                const SizedBox(width: 8),
-                                Text(item.time, style: context.textTheme.labelSmall),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 240),
+                    child: Column(
+                      key: ValueKey<String>('${vm.selectedFilter}_${vm.history.length}_${vm.searchQuery}'),
+                      children: vm.history.map((item) {
+                        return Padding(
+                          padding: EdgeInsets.only(bottom: 1.6.h),
+                          child: _HistoryFeedCard(
+                            item: item,
+                            onOpen: () => Navigator.pushNamed(context, AppRoutes.historyDetail, arguments: item),
+                            onEdit: () => Navigator.pushNamed(context, AppRoutes.historyDetail, arguments: item),
+                            onDelete: () {
+                              AppConfirmationDialog.show(
+                                context,
+                                title: 'Delete draft',
+                                message: 'This item will be removed from local history.',
+                                onConfirm: () async {
+                                  await context.read<AppRepository>().deleteHistoryMessage(item);
+                                  AppUiActions.showMessage(context, 'Deleted locally');
+                                },
+                              );
+                            },
+                          ),
+                        );
+                      }).toList(growable: false),
+                    ),
+                  ),
               ],
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _HistoryHeader extends StatelessWidget {
+  const _HistoryHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      'History',
+      style: context.textTheme.headlineMedium?.copyWith(
+        fontWeight: FontWeight.w700,
+      ),
+    );
+  }
+}
+
+class _HistorySearchBar extends StatelessWidget {
+  const _HistorySearchBar({required this.onChanged});
+
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: context.isDarkMode ? AppColors.cardDark.withValues(alpha: 0.84) : AppColors.backgroundSoft,
+        borderRadius: BorderRadius.circular(AppRadius.circular),
+        border: Border.all(
+          color: context.isDarkMode ? AppColors.white.withValues(alpha: 0.06) : AppColors.borderLight,
+        ),
+        boxShadow: AppShadows.small(isDark: context.isDarkMode),
+      ),
+      child: AppSearchBar(
+        hintText: 'Search your best drafts...',
+        onChanged: onChanged,
+      ),
+    );
+  }
+}
+
+class _HistoryFilterChip extends StatelessWidget {
+  const _HistoryFilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final background = selected
+        ? AppColors.forestGreen
+        : (context.isDarkMode ? AppColors.cardDark.withValues(alpha: 0.88) : AppColors.white);
+    final textColor = selected ? AppColors.white : AppColors.forestGreen;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: 4.2.w, vertical: 0.95.h),
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            border: Border.all(
+              color: selected
+                  ? AppColors.forestGreen
+                  : (context.isDarkMode ? AppColors.white.withValues(alpha: 0.06) : AppColors.borderLight),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (selected) ...[
+                Icon(Icons.check_rounded, size: 14.sp, color: AppColors.mintSoft),
+                SizedBox(width: 1.4.w),
+              ],
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.visible,
+                style: context.textTheme.labelMedium?.copyWith(
+                  color: textColor,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HistoryFeedCard extends StatelessWidget {
+  const _HistoryFeedCard({
+    required this.item,
+    required this.onOpen,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final MessageModel item;
+  final VoidCallback onOpen;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final isEmail = item.channel.toLowerCase() == 'email';
+    final typeLabel = isEmail ? 'Generated Email' : 'Reply Draft';
+    final targetLabel = isEmail ? 'Client' : 'Reply To';
+    final toneLabel = item.channel.toLowerCase() == 'whatsapp'
+        ? 'Friendly'
+        : item.channel.toLowerCase() == 'linkedin'
+            ? 'Professional'
+            : 'Formal';
+
+    return AppGlassCard(
+      onTap: onOpen,
+      padding: EdgeInsets.all(4.w),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 12.w,
+                height: 12.w,
+                decoration: BoxDecoration(
+                  color: AppColors.mintSoft.withValues(alpha: context.isDarkMode ? 0.16 : 0.28),
+                  borderRadius: BorderRadius.circular(AppRadius.circular),
+                ),
+                child: Icon(
+                  isEmail ? Icons.email_outlined : Icons.reply_rounded,
+                  color: AppColors.forestGreen,
+                  size: 17.sp,
+                ),
+              ),
+              SizedBox(width: 3.2.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      typeLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.labelMedium?.copyWith(
+                        color: AppColors.forestGreen,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    SizedBox(height: 0.35.h),
+                    Text(
+                      item.subject,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(width: 2.w),
+              Text(
+                item.time,
+                style: context.textTheme.labelSmall?.copyWith(
+                  color: context.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 1.2.h),
+          Wrap(
+            spacing: 2.6.w,
+            runSpacing: 0.8.h,
+            children: [
+              _HistoryMetaPill(
+                icon: Icons.person_outline_rounded,
+                label: '$targetLabel: ${item.sender}',
+              ),
+              const _HistoryMetaPill(
+                icon: Icons.language_rounded,
+                label: 'English',
+              ),
+              _HistoryMetaPill(
+                icon: Icons.tune_rounded,
+                label: toneLabel,
+              ),
+            ],
+          ),
+          SizedBox(height: 1.2.h),
+          Text(
+            item.preview,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: context.textTheme.bodySmall?.copyWith(
+              color: context.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          SizedBox(height: 1.4.h),
+          Row(
+            children: [
+              _HistoryChannelBadge(channel: item.channel),
+              const Spacer(),
+              _HistoryActionButton(
+                icon: Icons.edit_outlined,
+                color: AppColors.forestGreen,
+                onTap: onEdit,
+              ),
+              SizedBox(width: 2.2.w),
+              _HistoryActionButton(
+                icon: Icons.delete_outline_rounded,
+                color: AppColors.error,
+                onTap: onDelete,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HistoryMetaPill extends StatelessWidget {
+  const _HistoryMetaPill({
+    required this.icon,
+    required this.label,
+  });
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.75.h),
+      decoration: BoxDecoration(
+        color: context.isDarkMode ? AppColors.cardDark.withValues(alpha: 0.9) : AppColors.backgroundSoft,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(
+          color: context.isDarkMode ? AppColors.white.withValues(alpha: 0.05) : AppColors.borderLight,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14.sp, color: AppColors.forestGreen),
+          SizedBox(width: 1.4.w),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.textTheme.labelSmall?.copyWith(
+              color: context.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HistoryChannelBadge extends StatelessWidget {
+  const _HistoryChannelBadge({required this.channel});
+
+  final String channel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 3.2.w, vertical: 0.75.h),
+      decoration: BoxDecoration(
+        color: AppColors.mintSoft.withValues(alpha: context.isDarkMode ? 0.16 : 0.28),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
+      child: Text(
+        channel,
+        style: context.textTheme.labelSmall?.copyWith(
+          color: AppColors.forestGreen,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+class _HistoryActionButton extends StatelessWidget {
+  const _HistoryActionButton({
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.circular),
+        child: Container(
+          width: 10.5.w,
+          height: 10.5.w,
+          decoration: BoxDecoration(
+            color: context.isDarkMode ? AppColors.cardDark.withValues(alpha: 0.86) : AppColors.white,
+            borderRadius: BorderRadius.circular(AppRadius.circular),
+            border: Border.all(
+              color: context.isDarkMode ? AppColors.white.withValues(alpha: 0.06) : AppColors.borderLight,
+            ),
+            boxShadow: AppShadows.small(isDark: context.isDarkMode),
+          ),
+          child: Icon(icon, color: color, size: 16.sp),
+        ),
       ),
     );
   }

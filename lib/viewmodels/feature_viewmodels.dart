@@ -610,13 +610,86 @@ class AIToolsViewModel extends BaseScreenViewModel {
   AIToolsViewModel(this._repository);
 
   final AppRepository _repository;
+  String _selectedCategory = 'All';
+
+  String get selectedCategory => _selectedCategory;
+
+  List<String> get categories => const ['All', 'Email', 'Reply', 'Formal', 'Social'];
 
   List<TemplateModel> get tools {
     return _repository.aiTools.where((tool) {
-      return searchQuery.isEmpty ||
+      final matchesCategory = _selectedCategory == 'All' || _matchesCategory(tool, _selectedCategory);
+      final matchesSearch = searchQuery.isEmpty ||
           tool.title.toLowerCase().contains(searchQuery.toLowerCase()) ||
           tool.description.toLowerCase().contains(searchQuery.toLowerCase());
+      return matchesCategory && matchesSearch;
     }).toList(growable: false);
+  }
+
+  List<TemplateModel> get featuredTools {
+    const featuredTitles = ['Create Cold Email', 'Rewrite', 'Improve Writing', 'Smart Reply'];
+    final featured = tools.where((tool) => featuredTitles.contains(tool.title)).toList(growable: false);
+    return featured.take(2).toList(growable: false);
+  }
+
+  Map<String, List<TemplateModel>> get groupedTools {
+    final groups = <String, List<TemplateModel>>{
+      'Email Writing': [],
+      'Replies & Follow-ups': [],
+      'Tone & Polish': [],
+    };
+
+    for (final tool in tools) {
+      if (_isEmailWriting(tool)) {
+        groups['Email Writing']!.add(tool);
+      } else if (_isReplyTool(tool)) {
+        groups['Replies & Follow-ups']!.add(tool);
+      } else {
+        groups['Tone & Polish']!.add(tool);
+      }
+    }
+
+    return groups;
+  }
+
+  void setCategory(String value) {
+    _selectedCategory = value;
+    notifyListeners();
+  }
+
+  bool _matchesCategory(TemplateModel tool, String category) {
+    switch (category) {
+      case 'Email':
+        return _isEmailWriting(tool);
+      case 'Reply':
+        return _isReplyTool(tool);
+      case 'Formal':
+        return _isFormalTool(tool);
+      case 'Social':
+        return _isSocialTool(tool);
+      default:
+        return true;
+    }
+  }
+
+  bool _isEmailWriting(TemplateModel tool) {
+    final title = tool.title.toLowerCase();
+    return title.contains('cold email') || title.contains('subject') || title.contains('newsletter') || title.contains('email');
+  }
+
+  bool _isReplyTool(TemplateModel tool) {
+    final title = tool.title.toLowerCase();
+    return title.contains('reply') || title.contains('follow-up') || title.contains('questions') || title.contains('meeting');
+  }
+
+  bool _isFormalTool(TemplateModel tool) {
+    final title = tool.title.toLowerCase();
+    return title.contains('grammar') || title.contains('improve') || title.contains('rewrite') || title.contains('shorten') || title.contains('expand');
+  }
+
+  bool _isSocialTool(TemplateModel tool) {
+    final title = tool.title.toLowerCase();
+    return title.contains('translate') || title.contains('summarize');
   }
 }
 
