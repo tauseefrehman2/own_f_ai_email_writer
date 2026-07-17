@@ -22,6 +22,7 @@ class AppTheme {
         glassShadows: AppShadows.glass(isDark: false),
         heroGradient: AppGradients.hero,
         surfaceGradient: AppGradients.banner,
+        premiumGradient: AppGradients.premium,
       ),
     );
   }
@@ -40,6 +41,7 @@ class AppTheme {
         glassShadows: AppShadows.glass(isDark: true),
         heroGradient: AppGradients.hero,
         surfaceGradient: AppGradients.dark,
+        premiumGradient: AppGradients.premium,
       ),
     );
   }
@@ -64,14 +66,14 @@ class AppTheme {
       onTertiaryContainer: AppColors.darkPrimary,
       errorContainer: AppColors.errorContainerLight,
       onErrorContainer: AppColors.error,
-      surfaceVariant: AppColors.surfaceLight,
+      surfaceVariant: Color(0xFFF0F4F8),
       onSurfaceVariant: AppColors.mutedLight,
       outline: AppColors.borderLight,
       outlineVariant: AppColors.dividerLight,
       shadow: AppColors.shadowLight,
       inverseSurface: AppColors.backgroundDark,
       onInverseSurface: AppColors.textDark,
-      inversePrimary: AppColors.accent,
+      inversePrimary: AppColors.premium,
     );
   }
 
@@ -95,14 +97,14 @@ class AppTheme {
       onTertiaryContainer: AppColors.textDark,
       errorContainer: AppColors.errorContainerDark,
       onErrorContainer: AppColors.textDark,
-      surfaceVariant: AppColors.surfaceDark,
+      surfaceVariant: Color(0xFF202A36),
       onSurfaceVariant: AppColors.mutedDark,
       outline: AppColors.borderDark,
       outlineVariant: AppColors.dividerDark,
       shadow: AppColors.shadowDark,
       inverseSurface: AppColors.backgroundLight,
       onInverseSurface: AppColors.textLight,
-      inversePrimary: AppColors.primary,
+      inversePrimary: AppColors.premium,
     );
   }
 
@@ -129,15 +131,15 @@ class AppTheme {
       canvasColor: scaffoldBackgroundColor,
       cardColor: surfaceColor,
       dividerColor: outlineColor,
-      splashColor: scheme.primary.withOpacity(0.08),
-      highlightColor: scheme.primary.withOpacity(0.06),
+      splashColor: scheme.primary.withValues(alpha: 0.08),
+      highlightColor: scheme.primary.withValues(alpha: 0.06),
       hoverColor: isDark ? AppColors.hoverDark : AppColors.hoverLight,
       focusColor: isDark ? AppColors.focusDark : AppColors.focusLight,
       disabledColor: isDark ? AppColors.disabledDark : AppColors.disabledLight,
       shadowColor: isDark ? AppColors.shadowDark : AppColors.shadowLight,
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
-        backgroundColor: scaffoldBackgroundColor,
+        backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -147,7 +149,7 @@ class AppTheme {
         titleTextStyle: textTheme.titleLarge,
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: surfaceColor,
+        backgroundColor: surfaceColor.withValues(alpha: isDark ? 0.92 : 0.96),
         surfaceTintColor: Colors.transparent,
         indicatorColor: scheme.primaryContainer,
         labelTextStyle: MaterialStateProperty.resolveWith(
@@ -173,7 +175,7 @@ class AppTheme {
         elevation: 0,
       ),
       cardTheme: CardThemeData(
-        color: surfaceColor,
+        color: surfaceColor.withValues(alpha: isDark ? 0.9 : 0.96),
         elevation: 0,
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
@@ -182,7 +184,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: isDark ? AppColors.surfaceDark : AppColors.white,
+        fillColor: isDark ? const Color(0xFF121923) : AppColors.white,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         hintStyle: textTheme.bodyMedium?.copyWith(color: mutedColor),
         labelStyle: textTheme.bodyMedium?.copyWith(color: mutedColor),
@@ -196,7 +198,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: radius,
-          borderSide: BorderSide(color: scheme.primary, width: 1.5),
+          borderSide: BorderSide(color: scheme.primary, width: 1.3),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: radius,
@@ -214,7 +216,7 @@ class AppTheme {
           foregroundColor: scheme.onPrimary,
           disabledBackgroundColor: isDark ? AppColors.disabledDark : AppColors.disabledLight,
           disabledForegroundColor: isDark ? AppColors.mutedDark : AppColors.mutedLight,
-          shape: RoundedRectangleBorder(borderRadius: radius),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
           textStyle: textTheme.labelLarge,
         ),
@@ -223,7 +225,7 @@ class AppTheme {
         style: FilledButton.styleFrom(
           backgroundColor: scheme.primary,
           foregroundColor: scheme.onPrimary,
-          shape: RoundedRectangleBorder(borderRadius: radius),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
           textStyle: textTheme.labelLarge,
         ),
@@ -232,7 +234,7 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           side: BorderSide(color: outlineColor),
           foregroundColor: scheme.onSurface,
-          shape: RoundedRectangleBorder(borderRadius: radius),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
           textStyle: textTheme.labelLarge,
         ),
@@ -246,7 +248,7 @@ class AppTheme {
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+        backgroundColor: isDark ? const Color(0xFF131B24) : AppColors.surfaceLight,
         selectedColor: scheme.primaryContainer,
         disabledColor: isDark ? AppColors.disabledDark : AppColors.disabledLight,
         secondarySelectedColor: scheme.secondaryContainer,
@@ -257,14 +259,14 @@ class AppTheme {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: surfaceColor,
+        backgroundColor: surfaceColor.withValues(alpha: isDark ? 0.96 : 0.98),
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.xl)),
         titleTextStyle: textTheme.titleLarge,
         contentTextStyle: textTheme.bodyMedium,
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: surfaceColor,
+        backgroundColor: surfaceColor.withValues(alpha: isDark ? 0.96 : 0.98),
         surfaceTintColor: Colors.transparent,
         modalBackgroundColor: surfaceColor,
         modalElevation: 0,

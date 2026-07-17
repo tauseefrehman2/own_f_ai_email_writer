@@ -7,11 +7,14 @@ import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:gap/gap.dart';
 import 'package:provider/provider.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
+import 'package:shimmer/shimmer.dart';
 
 import '../core/constants/app_colors.dart';
 import '../core/constants/app_duration.dart';
 import '../core/constants/app_decorations.dart';
+import '../core/constants/app_gradients.dart';
 import '../core/constants/app_radius.dart';
+import '../core/constants/app_shadows.dart';
 import '../core/constants/app_languages.dart';
 import '../core/constants/app_output_formats.dart';
 import '../core/extensions/context_extensions.dart';
@@ -27,6 +30,7 @@ class AppPageScaffold extends StatelessWidget {
     this.actions,
     this.scrollable = true,
     this.fab,
+    this.showAppBar = true,
   });
 
   final String title;
@@ -35,41 +39,111 @@ class AppPageScaffold extends StatelessWidget {
   final List<Widget>? actions;
   final bool scrollable;
   final Widget? fab;
+  final bool showAppBar;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBodyBehindAppBar: showAppBar,
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       floatingActionButton: fab,
-      appBar: AppBar(
-        titleSpacing: 4.w,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: context.textTheme.titleLarge),
-            if (subtitle != null) ...[
-              const Gap(2),
-              Text(
-                subtitle!,
-                style: context.textTheme.bodySmall?.copyWith(
-                  color: context.colorScheme.onSurfaceVariant,
+      appBar: showAppBar
+          ? AppBar(
+              titleSpacing: 4.w,
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: context.textTheme.titleLarge),
+                  if (subtitle != null) ...[
+                    const Gap(2),
+                    Text(
+                      subtitle!,
+                      style: context.textTheme.bodySmall?.copyWith(
+                        color: context.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              actions: actions,
+            )
+          : null,
+      body: SafeArea(
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: context.isDarkMode ? AppGradients.dark : AppGradients.banner,
+          ),
+          child: Stack(
+            children: [
+              Positioned(
+                top: -8.h,
+                right: -18.w,
+                child: _AmbientGlow(
+                  size: 40.w,
+                  color: AppColors.primary.withValues(alpha: context.isDarkMode ? 0.16 : 0.08),
                 ),
               ),
-            ],
-          ],
-        ),
-        actions: actions,
-      ),
-      body: SafeArea(
-        child: scrollable
-            ? SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 4.h),
-                child: child,
-              )
-            : Padding(
-                padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 4.h),
-                child: child,
+              Positioned(
+                top: 14.h,
+                left: -12.w,
+                child: _AmbientGlow(
+                  size: 34.w,
+                  color: AppColors.premium.withValues(alpha: context.isDarkMode ? 0.12 : 0.07),
+                ),
               ),
+              scrollable
+                  ? Align(
+                      alignment: Alignment.topCenter,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: 96.w),
+                        child: SingleChildScrollView(
+                          padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 4.h),
+                          child: child,
+                        ),
+                      ),
+                    )
+                  : Align(
+                      alignment: Alignment.topCenter,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: 96.w),
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 4.h),
+                          child: child,
+                        ),
+                      ),
+                    ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AmbientGlow extends StatelessWidget {
+  const _AmbientGlow({
+    required this.size,
+    required this.color,
+  });
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            colors: [
+              color,
+              color.withValues(alpha: 0.0),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -89,7 +163,14 @@ class AppSearchBar extends StatelessWidget {
       onChanged: onChanged,
       decoration: InputDecoration(
         hintText: hintText,
-        prefixIcon: const Icon(Icons.search_rounded),
+        prefixIcon: Container(
+          margin: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: context.isDarkMode ? AppColors.surfaceDark : AppColors.surfaceLight,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+          child: const Icon(Icons.search_rounded),
+        ),
       ),
     );
   }
@@ -111,10 +192,23 @@ class AppPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final button = ElevatedButton.icon(
-      onPressed: onPressed,
-      icon: Icon(icon ?? Icons.flash_on_rounded, size: 18.sp),
-      label: Text(label),
+    final button = DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: AppGradients.button,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        boxShadow: AppShadows.primaryGlow(isDark: context.isDarkMode),
+      ),
+      child: ElevatedButton.icon(
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          foregroundColor: AppColors.white,
+          shadowColor: Colors.transparent,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
+        ),
+        icon: Icon(icon ?? Icons.flash_on_rounded, size: 18.sp),
+        label: Text(label),
+      ),
     );
     return expanded ? SizedBox(width: double.infinity, child: button) : button;
   }
@@ -135,6 +229,12 @@ class AppOutlinedButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(
+        side: BorderSide(
+          color: context.isDarkMode ? AppColors.white.withValues(alpha: 0.09) : AppColors.borderLight,
+        ),
+        backgroundColor: context.isDarkMode ? AppColors.cardDark.withValues(alpha: 0.7) : AppColors.white.withValues(alpha: 0.88),
+      ),
       onPressed: onPressed,
       icon: Icon(icon ?? Icons.copy_rounded, size: 18.sp),
       label: Text(label),
@@ -173,7 +273,8 @@ class AppVoiceInputButton extends StatelessWidget {
           duration: AppDuration.fast,
           curve: Curves.easeOut,
           decoration: BoxDecoration(
-            color: backgroundColor,
+            gradient: isListening ? AppGradients.button : null,
+            color: isListening ? null : backgroundColor,
             shape: BoxShape.circle,
             border: Border.all(color: accentColor),
             boxShadow: isListening
@@ -194,7 +295,7 @@ class AppVoiceInputButton extends StatelessWidget {
               child: Icon(
                 isListening ? Icons.stop_rounded : Icons.mic_rounded,
                 key: ValueKey<bool>(isListening),
-                color: enabled ? accentColor : context.colorScheme.outlineVariant,
+                color: isListening ? AppColors.white : (enabled ? accentColor : context.colorScheme.outlineVariant),
               ),
             ),
             iconSize: 20.sp,
@@ -261,7 +362,7 @@ class AppGlassCard extends StatelessWidget {
     final card = ClipRRect(
       borderRadius: BorderRadius.circular(AppRadius.lg),
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
         child: Container(
           padding: padding ?? EdgeInsets.all(4.w),
           decoration: AppDecorations.glass(isDark: context.isDarkMode),
@@ -289,34 +390,49 @@ class AppStatCard extends StatelessWidget {
       padding: EdgeInsets.all(3.2.w),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
                 padding: EdgeInsets.all(2.4.w),
                 decoration: BoxDecoration(
-                  color: model.color.withOpacity(0.12),
+                  color: model.color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: Icon(model.icon, color: model.color, size: 16.sp),
               ),
-              const Spacer(),
-              Text(
-                model.delta,
-                style: context.textTheme.labelMedium?.copyWith(color: model.color),
+              SizedBox(width: 2.w),
+              Expanded(
+                child: Text(
+                  model.delta,
+                  maxLines: 2,
+                  textAlign: TextAlign.right,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.textTheme.labelSmall?.copyWith(color: model.color),
+                ),
               ),
             ],
           ),
-          Gap(1.h),
-          Text(model.value, style: context.textTheme.headlineSmall),
-          const Gap(2),
-          Text(
-            model.title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: context.textTheme.bodySmall?.copyWith(
-              color: context.colorScheme.onSurfaceVariant,
+          SizedBox(height: 1.h),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(model.value, style: context.textTheme.headlineSmall),
+          ),
+          SizedBox(height: 0.4.h),
+          Expanded(
+            child: Align(
+              alignment: Alignment.bottomLeft,
+              child: Text(
+                model.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: context.textTheme.bodySmall?.copyWith(
+                  color: context.colorScheme.onSurfaceVariant,
+                ),
+              ),
             ),
           ),
         ],
@@ -333,6 +449,7 @@ class AppActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final borderColor = context.isDarkMode ? AppColors.white.withValues(alpha: 0.08) : AppColors.white.withValues(alpha: 0.18);
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -350,6 +467,22 @@ class AppActionCard extends StatelessWidget {
           ),
           child: Stack(
             children: [
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    border: Border.all(color: borderColor),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        AppColors.white.withValues(alpha: 0.12),
+                        AppColors.white.withValues(alpha: 0.0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
               Positioned(
                 right: -2.w,
                 top: -1.h,
@@ -1688,24 +1821,43 @@ class AppBadge extends StatelessWidget {
 }
 
 class AppTag extends StatelessWidget {
-  const AppTag({super.key, required this.label});
+  const AppTag({super.key, required this.label, this.isPremium = false});
 
   final String label;
+  final bool isPremium;
 
   @override
   Widget build(BuildContext context) {
-    final backgroundColor = context.isDarkMode ? AppColors.cardDark : AppColors.lightGreen;
-    final textColor = ThemeData.estimateBrightnessForColor(backgroundColor) == Brightness.dark
-        ? AppColors.white
-        : AppColors.textLight;
+    final backgroundColor = isPremium
+        ? AppColors.premium.withValues(alpha: context.isDarkMode ? 0.14 : 0.18)
+        : (context.isDarkMode ? AppColors.cardDark.withValues(alpha: 0.82) : AppColors.lightGreen.withValues(alpha: 0.24));
+    final textColor = isPremium
+        ? AppColors.premium
+        : (ThemeData.estimateBrightnessForColor(backgroundColor) == Brightness.dark ? AppColors.white : AppColors.textLight);
 
-    return Container(
+    final tag = Container(
       padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.7.h),
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(
+          color: isPremium
+              ? AppColors.premium.withValues(alpha: 0.34)
+              : (context.isDarkMode ? AppColors.white.withValues(alpha: 0.07) : AppColors.borderLight),
+        ),
       ),
       child: Text(label, style: context.textTheme.labelSmall?.copyWith(color: textColor)),
+    );
+
+    if (!isPremium) {
+      return tag;
+    }
+
+    return Shimmer.fromColors(
+      baseColor: backgroundColor,
+      highlightColor: AppColors.premium.withValues(alpha: context.isDarkMode ? 0.28 : 0.34),
+      period: const Duration(milliseconds: 2600),
+      child: tag,
     );
   }
 }
@@ -1795,11 +1947,28 @@ class AppEmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon ?? Icons.inbox_rounded, size: 28.sp, color: AppColors.primary),
+            Container(
+              padding: EdgeInsets.all(4.w),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.primary.withValues(alpha: 0.12),
+                border: Border.all(
+                  color: context.isDarkMode ? AppColors.white.withValues(alpha: 0.08) : AppColors.borderLight,
+                ),
+              ),
+              child: Icon(icon ?? Icons.inbox_rounded, size: 22.sp, color: AppColors.primary),
+            ),
             Gap(2.h),
             Text(title, style: context.textTheme.titleLarge),
             const Gap(4),
-            Text(subtitle, textAlign: TextAlign.center, style: context.textTheme.bodyMedium),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: 74.w),
+              child: Text(
+                subtitle,
+                textAlign: TextAlign.center,
+                style: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.onSurfaceVariant),
+              ),
+            ),
           ],
         ),
       ),
@@ -1817,13 +1986,53 @@ class AppLoadingState extends StatelessWidget {
     return Center(
       child: Padding(
         padding: EdgeInsets.all(6.w),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const CircularProgressIndicator(),
-            Gap(2.h),
-            Text(message, style: context.textTheme.bodyLarge),
-          ],
+        child: AppGlassCard(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _AppShimmerBlock(height: 2.h, width: 32.w, borderRadius: AppRadius.md),
+              Gap(1.4.h),
+              _AppShimmerBlock(height: 1.4.h, width: 68.w, borderRadius: AppRadius.md),
+              Gap(0.9.h),
+              _AppShimmerBlock(height: 1.4.h, width: 52.w, borderRadius: AppRadius.md),
+              Gap(2.h),
+              Text(
+                message,
+                style: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AppShimmerBlock extends StatelessWidget {
+  const _AppShimmerBlock({
+    required this.height,
+    required this.width,
+    required this.borderRadius,
+  });
+
+  final double height;
+  final double width;
+  final double borderRadius;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = context.isDarkMode ? AppColors.surfaceDark : AppColors.surfaceLight;
+    return Shimmer.fromColors(
+      baseColor: base,
+      highlightColor: context.isDarkMode ? AppColors.white.withValues(alpha: 0.08) : AppColors.white,
+      period: const Duration(milliseconds: 1800),
+      child: Container(
+        height: height,
+        width: width,
+        decoration: BoxDecoration(
+          color: base,
+          borderRadius: BorderRadius.circular(borderRadius),
         ),
       ),
     );
@@ -1907,10 +2116,16 @@ class AppConfirmationDialog extends StatelessWidget {
 }
 
 class AppSectionGrid extends StatelessWidget {
-  const AppSectionGrid({super.key, required this.children, this.crossAxisCount = 2});
+  const AppSectionGrid({
+    super.key,
+    required this.children,
+    this.crossAxisCount = 2,
+    this.childAspectRatio = 1.35,
+  });
 
   final List<Widget> children;
   final int crossAxisCount;
+  final double childAspectRatio;
 
   @override
   Widget build(BuildContext context) {
@@ -1921,7 +2136,7 @@ class AppSectionGrid extends StatelessWidget {
         physics: const NeverScrollableScrollPhysics(),
         mainAxisSpacing: 2.h,
         crossAxisSpacing: 3.w,
-        childAspectRatio: 1.35,
+        childAspectRatio: childAspectRatio,
         children: AnimationConfiguration.toStaggeredList(
           duration: AppDuration.medium,
           childAnimationBuilder: (widget) => ScaleAnimation(

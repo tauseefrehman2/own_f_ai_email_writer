@@ -33,54 +33,70 @@ class EmailGeneratorPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AppSectionHeader(
-                  title: 'Output Language',
-                  subtitle: 'Pick the language before writing the email',
-                ),
-                AppLanguagePickerButton(
-                  value: vm.language,
-                  onChanged: vm.setLanguage,
-                ),
-                AppSectionHeader(
-                  title: 'Start Writing',
-                  subtitle: 'Enter the email idea, details, or prompt',
-                ),
-                Stack(
-                  children: [
-                    TextField(
-                      controller: vm.subjectController,
-                      minLines: 8,
-                      maxLines: 12,
-                      textAlignVertical: TextAlignVertical.top,
-                      decoration: InputDecoration(
-                        hintText: 'Start typing your email here...',
-                        alignLabelWithHint: true,
-                        contentPadding: EdgeInsets.fromLTRB(4.w, 2.6.h, 4.w, 8.2.h),
+                AppGlassCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: AppSectionHeader(
+                              title: 'Output Language',
+                              subtitle: 'Pick the language before writing the email',
+                            ),
+                          ),
+                          const AppTag(label: 'Compose', isPremium: true),
+                        ],
                       ),
-                    ),
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 1.2.h,
-                      child: Center(
-                        child: AppVoiceInputButton(
-                          isListening: vm.isListening,
-                          enabled: true,
-                          onTap: () async {
-                            await vm.toggleSpeechInput();
-                          },
+                      SizedBox(height: 1.h),
+                      AppLanguagePickerButton(
+                        value: vm.language,
+                        onChanged: vm.setLanguage,
+                      ),
+                      SizedBox(height: 1.h),
+                      AppSectionHeader(
+                        title: 'Start Writing',
+                        subtitle: 'Enter the email idea, details, or prompt',
+                      ),
+                      Stack(
+                        children: [
+                          TextField(
+                            controller: vm.subjectController,
+                            minLines: 8,
+                            maxLines: 12,
+                            textAlignVertical: TextAlignVertical.top,
+                            decoration: InputDecoration(
+                              hintText: 'Start typing your email here...',
+                              alignLabelWithHint: true,
+                              contentPadding: EdgeInsets.fromLTRB(4.w, 2.6.h, 4.w, 8.2.h),
+                            ),
+                          ),
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 1.2.h,
+                            child: Center(
+                              child: AppVoiceInputButton(
+                                isListening: vm.isListening,
+                                enabled: true,
+                                onTap: () async {
+                                  await vm.toggleSpeechInput();
+                                },
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (vm.speechError.isNotEmpty) ...[
+                        SizedBox(height: 0.8.h),
+                        Text(
+                          vm.speechError,
+                          style: context.textTheme.bodySmall?.copyWith(color: AppColors.error),
                         ),
-                      ),
-                    ),
-                  ],
-                ),
-                if (vm.speechError.isNotEmpty) ...[
-                  SizedBox(height: 0.8.h),
-                  Text(
-                    vm.speechError,
-                    style: context.textTheme.bodySmall?.copyWith(color: AppColors.error),
+                      ],
+                    ],
                   ),
-                ],
+                ),
                 SizedBox(height: 1.4.h),
                 AppTextPreferencesButton(
                   tone: vm.tone,

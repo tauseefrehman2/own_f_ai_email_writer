@@ -11,12 +11,14 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
     required this.glassShadows,
     required this.heroGradient,
     required this.surfaceGradient,
+    required this.premiumGradient,
   });
 
   final List<BoxShadow> cardShadows;
   final List<BoxShadow> glassShadows;
   final Gradient heroGradient;
   final Gradient surfaceGradient;
+  final Gradient premiumGradient;
 
   @override
   AppThemeTokens copyWith({
@@ -24,12 +26,14 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
     List<BoxShadow>? glassShadows,
     Gradient? heroGradient,
     Gradient? surfaceGradient,
+    Gradient? premiumGradient,
   }) {
     return AppThemeTokens(
       cardShadows: cardShadows ?? this.cardShadows,
       glassShadows: glassShadows ?? this.glassShadows,
       heroGradient: heroGradient ?? this.heroGradient,
       surfaceGradient: surfaceGradient ?? this.surfaceGradient,
+      premiumGradient: premiumGradient ?? this.premiumGradient,
     );
   }
 
@@ -44,6 +48,7 @@ class AppThemeTokens extends ThemeExtension<AppThemeTokens> {
       glassShadows: t < 0.5 ? glassShadows : other.glassShadows,
       heroGradient: t < 0.5 ? heroGradient : other.heroGradient,
       surfaceGradient: t < 0.5 ? surfaceGradient : other.surfaceGradient,
+      premiumGradient: t < 0.5 ? premiumGradient : other.premiumGradient,
     );
   }
 }
@@ -56,6 +61,7 @@ extension ThemeDataTokensX on ThemeData {
         glassShadows: AppShadows.glass(isDark: brightness == Brightness.dark),
         heroGradient: AppGradients.hero,
         surfaceGradient: brightness == Brightness.dark ? AppGradients.dark : AppGradients.banner,
+        premiumGradient: AppGradients.premium,
       );
 
   Color get appBackgroundColor =>

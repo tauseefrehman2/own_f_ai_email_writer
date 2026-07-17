@@ -8,10 +8,10 @@ import 'app_shadows.dart';
 class AppDecorations {
   static BoxDecoration card({required bool isDark}) {
     return BoxDecoration(
-      color: isDark ? AppColors.cardDark : AppColors.cardLight,
+      gradient: isDark ? AppGradients.executiveSurface : AppGradients.banner,
       borderRadius: BorderRadius.circular(AppRadius.lg),
       border: Border.all(
-        color: isDark ? AppColors.borderDark : AppColors.borderLight,
+        color: isDark ? AppColors.borderDark.withValues(alpha: 0.9) : AppColors.borderLight,
       ),
       boxShadow: AppShadows.card(isDark: isDark),
     );
@@ -19,10 +19,10 @@ class AppDecorations {
 
   static BoxDecoration glass({required bool isDark}) {
     return BoxDecoration(
-      color: (isDark ? AppColors.cardDark : AppColors.white).withOpacity(isDark ? 0.88 : 0.9),
+      color: (isDark ? AppColors.cardDark : AppColors.white).withValues(alpha: isDark ? 0.78 : 0.9),
       borderRadius: BorderRadius.circular(AppRadius.lg),
       border: Border.all(
-        color: isDark ? AppColors.borderDark.withOpacity(0.9) : AppColors.borderLight.withOpacity(0.8),
+        color: isDark ? AppColors.white.withValues(alpha: 0.08) : AppColors.borderLight.withValues(alpha: 0.8),
       ),
       boxShadow: AppShadows.glass(isDark: isDark),
     );
@@ -33,7 +33,7 @@ class AppDecorations {
       color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
       borderRadius: BorderRadius.circular(AppRadius.xl),
       border: Border.all(
-        color: isDark ? AppColors.borderDark : AppColors.borderLight,
+        color: isDark ? AppColors.borderDark.withValues(alpha: 0.85) : AppColors.borderLight,
       ),
     );
   }
@@ -53,6 +53,9 @@ class AppDecorations {
     return BoxDecoration(
       gradient: AppGradients.hero,
       borderRadius: BorderRadius.circular(AppRadius.xl),
+      border: Border.all(
+        color: isDark ? AppColors.white.withValues(alpha: 0.08) : AppColors.borderLight,
+      ),
       boxShadow: AppShadows.floating(isDark: isDark),
     );
   }
