@@ -1,17 +1,13 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
 
 import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_shadows.dart';
 import '../../core/constants/app_radius.dart';
 import '../../core/extensions/context_extensions.dart';
 import '../../data/repositories/app_repository.dart';
 import '../../models/app_nav_item.dart';
 import '../../viewmodels/app_shell_viewmodel.dart';
-import '../../widgets/app_widgets.dart';
 import '../screens/ai_tools_page.dart';
 import '../screens/history_page.dart';
 import '../screens/home_page.dart';
@@ -32,6 +28,7 @@ class RootShell extends StatelessWidget {
     ];
 
     return Scaffold(
+      extendBody: true,
       body: Consumer<AppShellViewModel>(
         builder: (context, shellViewModel, _) {
           return IndexedStack(
@@ -67,93 +64,118 @@ class _AnimatedBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDarkMode;
-    final navBackground = isDark ? AppColors.cardDark.withValues(alpha: 0.82) : AppColors.white.withValues(alpha: 0.88);
-    final borderColor = isDark ? AppColors.white.withValues(alpha: 0.07) : AppColors.white.withValues(alpha: 0.72);
+    final navBackground = isDark
+        ? AppColors.cardDark.withValues(alpha: 0.95)
+        : AppColors.white.withValues(alpha: 0.97);
 
     return SafeArea(
-      minimum: EdgeInsets.fromLTRB(5.w, 0.6.h, 5.w, 2.2.h),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(3.6.h),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: Container(
-            margin: EdgeInsets.zero,
-            padding: EdgeInsets.symmetric(horizontal: 2.2.w, vertical: 1.1.h),
-            decoration: BoxDecoration(
-              color: navBackground,
-              borderRadius: BorderRadius.circular(3.6.h),
-              border: Border.all(color: borderColor),
-              boxShadow: AppShadows.floating(isDark: isDark),
+      minimum: EdgeInsets.fromLTRB(5.w, 0, 5.w, 2.4.h),
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 1.6.w, vertical: 0.55.h),
+        decoration: BoxDecoration(
+          color: navBackground,
+          borderRadius: BorderRadius.circular(3.h),
+          border: Border.all(
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.06)
+                : Colors.black.withValues(alpha: 0.07),
+            width: 0.6,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.07),
+              blurRadius: 18,
+              offset: const Offset(0, 4),
             ),
-            child: Row(
-              children: List.generate(items.length, (index) {
-                final item = items[index];
-                final selected = index == currentIndex;
-                final iconColor = selected ? AppColors.forestGreen : const Color(0xFF999999);
-                final labelColor = selected ? AppColors.forestGreen : const Color(0xFF999999);
+          ],
+        ),
+        child: Row(
+          children: List.generate(items.length, (index) {
+            final item = items[index];
+            final selected = index == currentIndex;
 
-                return Expanded(
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () => onTap(index),
+            final activeIconColor = AppColors.forestGreen;
+            final inactiveIconColor = isDark
+                ? const Color(0xFF606060)
+                : const Color(0xFFAAAAAA);
+
+            final activeLabelColor = AppColors.forestGreen;
+            final inactiveLabelColor = isDark
+                ? const Color(0xFF606060)
+                : const Color(0xFFAAAAAA);
+
+            final activePillColor = isDark
+                ? AppColors.forestGreen.withValues(alpha: 0.08)
+                : AppColors.forestGreen.withValues(alpha: 0.06);
+
+            return Expanded(
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () => onTap(index),
+                  borderRadius: BorderRadius.circular(AppRadius.xl),
+                  splashColor: Colors.transparent,
+                  highlightColor: Colors.transparent,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    margin: EdgeInsets.symmetric(horizontal: 0.8.w),
+                    padding: EdgeInsets.symmetric(
+                        vertical: 0.6.h, horizontal: 0.8.w),
+                    decoration: BoxDecoration(
+                      color: selected ? activePillColor : Colors.transparent,
                       borderRadius: BorderRadius.circular(AppRadius.xl),
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(vertical: 0.55.h, horizontal: 0.5.w),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 220),
-                              curve: Curves.easeOutCubic,
-                              padding: EdgeInsets.all(selected ? 1.25.h : 1.05.h),
-                              decoration: BoxDecoration(
-                                color: selected
-                                    ? AppColors.forestGreen.withValues(alpha: isDark ? 0.16 : 0.10)
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(AppRadius.pill),
-                                border: selected
-                                    ? Border.all(
-                                        color: AppColors.forestGreen.withValues(alpha: isDark ? 0.22 : 0.10),
-                                      )
-                                    : null,
-                              ),
-                              child: Icon(
-                                item.icon,
-                                size: 18.sp,
-                                color: iconColor,
-                              ),
-                            ),
-                            SizedBox(height: 0.45.h),
-                            Text(
-                              item.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.textTheme.labelSmall?.copyWith(
-                                color: labelColor,
-                                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                              ),
-                            ),
-                            SizedBox(height: 0.55.h),
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 220),
-                              curve: Curves.easeOutCubic,
-                              height: 0.45.h,
-                              width: selected ? 6.5.w : 0,
-                              decoration: BoxDecoration(
-                                color: AppColors.forestGreen,
-                                borderRadius: BorderRadius.circular(AppRadius.pill),
-                              ),
-                            ),
-                          ],
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AnimatedScale(
+                          duration: const Duration(milliseconds: 180),
+                          scale: selected ? 1.06 : 1.0,
+                          child: Icon(
+                            item.icon,
+                            size: 19.sp,
+                            color: selected
+                                ? activeIconColor
+                                : inactiveIconColor,
+                          ),
                         ),
-                      ),
+                        SizedBox(height: 0.35.h),
+                        Text(
+                          item.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.textTheme.labelSmall?.copyWith(
+                            color: selected
+                                ? activeLabelColor
+                                : inactiveLabelColor,
+                            fontWeight: selected
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                            fontSize: 10.sp,
+                            letterSpacing: 0.1,
+                          ),
+                        ),
+                        SizedBox(height: 0.3.h),
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          height: 3.5,
+                          width: 3.5,
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? AppColors.forestGreen
+                                : Colors.transparent,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                );
-              }),
-            ),
-          ),
+                ),
+              ),
+            );
+          }),
         ),
       ),
     );

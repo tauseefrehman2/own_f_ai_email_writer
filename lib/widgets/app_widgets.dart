@@ -44,8 +44,9 @@ class AppPageScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBody: true,
       extendBodyBehindAppBar: showAppBar,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: Colors.transparent,
       floatingActionButton: fab,
       appBar: showAppBar
           ? AppBar(
@@ -68,11 +69,12 @@ class AppPageScaffold extends StatelessWidget {
               actions: actions,
             )
           : null,
-      body: SafeArea(
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: context.isDarkMode ? AppGradients.dark : AppGradients.banner,
-          ),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: context.isDarkMode ? AppGradients.dark : AppGradients.banner,
+        ),
+        child: SafeArea(
+          bottom: false,
           child: Stack(
             children: [
               Positioned(

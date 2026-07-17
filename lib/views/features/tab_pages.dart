@@ -118,6 +118,7 @@ class HomePageContent extends StatelessWidget {
                           ),
                         ),
                 ),
+                SizedBox(height: 9.6.h),
               ],
             ),
           );

@@ -11,6 +11,7 @@ import '../../core/routes/app_routes.dart';
 import '../../data/repositories/app_repository.dart';
 import '../../models/app_entity_models.dart';
 import '../../viewmodels/feature_viewmodels.dart';
+import '../../viewmodels/theme_viewmodel.dart';
 import '../../widgets/app_widgets.dart';
 
 class EmailGeneratorPage extends StatelessWidget {
@@ -280,24 +281,31 @@ class EmailTemplatesPage extends StatelessWidget {
           final repository = context.watch<AppRepository>();
           return AppPageScaffold(
             title: 'Template Library',
-            subtitle: 'Search and filter ready-to-use email templates',
+            showAppBar: false,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AppSearchBar(hintText: 'Search templates', onChanged: vm.updateSearch),
+                const _TemplateLibraryTopBar(),
+                SizedBox(height: 1.6.h),
+                _TemplateSearchField(onChanged: vm.updateSearch),
                 SizedBox(height: 1.4.h),
-                Wrap(
-                  spacing: 2.w,
-                  runSpacing: 1.h,
-                  children: vm.categories.map((category) {
-                    return AppChip(
-                      label: category,
-                      selected: category == vm.selectedCategory,
-                      onTap: () => vm.setCategory(category),
-                    );
-                  }).toList(),
+                SizedBox(
+                  height: 5.2.h,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: vm.categories.length,
+                    separatorBuilder: (_, __) => SizedBox(width: 2.w),
+                    itemBuilder: (_, index) {
+                      final category = vm.categories[index];
+                      return _TemplateCategoryChip(
+                        label: category,
+                        selected: category == vm.selectedCategory,
+                        onTap: () => vm.setCategory(category),
+                      );
+                    },
+                  ),
                 ),
-                SizedBox(height: 2.h),
+                SizedBox(height: 1.8.h),
                 if (vm.templates.isEmpty)
                   const AppEmptyState(
                     title: 'No templates found',
@@ -307,41 +315,16 @@ class EmailTemplatesPage extends StatelessWidget {
                 else
                   ...vm.templates.map((template) {
                     return Padding(
-                      padding: EdgeInsets.only(bottom: 1.3.h),
-                      child: AppGlassCard(
+                      padding: EdgeInsets.only(bottom: 1.4.h),
+                      child: _TemplateLibraryCard(
+                        template: template,
+                        isFavorite: repository.isTemplateFavorite(template),
                         onTap: () => Navigator.pushNamed(
                           context,
                           AppRoutes.emailGenerator,
                           arguments: repository.buildTemplateDraft(template),
                         ),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: EdgeInsets.all(3.5.w),
-                              decoration: BoxDecoration(
-                                color: AppColors.primary.withOpacity(0.12),
-                                borderRadius: BorderRadius.circular(AppRadius.md),
-                              ),
-                              child: Icon(template.icon, color: AppColors.primary),
-                            ),
-                            SizedBox(width: 3.w),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(template.title, style: context.textTheme.titleMedium),
-                                  const SizedBox(height: 4),
-                                  Text(template.description, style: context.textTheme.bodySmall),
-                                ],
-                              ),
-                            ),
-                            AppFavoriteIconButton(
-                              isFavorite: repository.isTemplateFavorite(template),
-                              onPressed: () => repository.toggleTemplateFavorite(template),
-                              size: 18,
-                            ),
-                          ],
-                        ),
+                        onFavorite: () => repository.toggleTemplateFavorite(template),
                       ),
                     );
                   }),
@@ -349,6 +332,270 @@ class EmailTemplatesPage extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _TemplateLibraryTopBar extends StatelessWidget {
+  const _TemplateLibraryTopBar();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () => Navigator.pop(context),
+            borderRadius: BorderRadius.circular(AppRadius.circular),
+            child: Container(
+              width: 11.w,
+              height: 11.w,
+              decoration: BoxDecoration(
+                color: context.isDarkMode
+                    ? AppColors.cardDark.withValues(alpha: 0.88)
+                    : AppColors.white.withValues(alpha: 0.96),
+                borderRadius: BorderRadius.circular(AppRadius.circular),
+                border: Border.all(
+                  color: context.isDarkMode
+                      ? AppColors.white.withValues(alpha: 0.06)
+                      : AppColors.borderLight,
+                ),
+                boxShadow: AppShadows.small(isDark: context.isDarkMode),
+              ),
+              child: Icon(
+                Icons.arrow_back_rounded,
+                color: context.isDarkMode ? AppColors.mintSoft : AppColors.forestGreen,
+                size: 17.sp,
+              ),
+            ),
+          ),
+        ),
+        SizedBox(width: 3.w),
+        Expanded(
+          child: Text(
+            'Template Library',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TemplateSearchField extends StatelessWidget {
+  const _TemplateSearchField({required this.onChanged});
+
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: context.isDarkMode
+            ? AppColors.cardDark.withValues(alpha: 0.84)
+            : AppColors.white.withValues(alpha: 0.96),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: context.isDarkMode
+              ? AppColors.white.withValues(alpha: 0.06)
+              : AppColors.borderLight.withValues(alpha: 0.82),
+        ),
+        boxShadow: AppShadows.small(isDark: context.isDarkMode),
+      ),
+      child: AppSearchBar(
+        hintText: 'Search templates',
+        onChanged: onChanged,
+      ),
+    );
+  }
+}
+
+class _TemplateCategoryChip extends StatelessWidget {
+  const _TemplateCategoryChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final backgroundColor = selected
+        ? AppColors.forestGreen
+        : (context.isDarkMode
+            ? AppColors.mintSoft.withValues(alpha: 0.12)
+            : AppColors.mintSoft.withValues(alpha: 0.26));
+    final textColor = selected
+        ? AppColors.white
+        : (context.isDarkMode ? AppColors.white : AppColors.textLight);
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: 4.1.w, vertical: 0.95.h),
+          decoration: BoxDecoration(
+            color: backgroundColor,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            border: Border.all(
+              color: selected
+                  ? AppColors.forestGreen
+                  : (context.isDarkMode
+                      ? AppColors.white.withValues(alpha: 0.05)
+                      : AppColors.mintSoft.withValues(alpha: 0.34)),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (selected) ...[
+                Icon(Icons.check_rounded, size: 14.sp, color: AppColors.white),
+                SizedBox(width: 1.2.w),
+              ],
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.textTheme.labelMedium?.copyWith(
+                  color: textColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TemplateLibraryCard extends StatelessWidget {
+  const _TemplateLibraryCard({
+    required this.template,
+    required this.isFavorite,
+    required this.onTap,
+    required this.onFavorite,
+  });
+
+  final TemplateModel template;
+  final bool isFavorite;
+  final VoidCallback onTap;
+  final VoidCallback onFavorite;
+
+  @override
+  Widget build(BuildContext context) {
+    final iconSurface = context.isDarkMode
+        ? AppColors.mintSoft.withValues(alpha: 0.14)
+        : AppColors.mintSoft.withValues(alpha: 0.24);
+    final iconColor = context.isDarkMode ? AppColors.mintSoft : AppColors.forestGreen;
+
+    return AppGlassCard(
+      onTap: onTap,
+      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.7.h),
+      child: Row(
+        children: [
+          Container(
+            width: 14.w,
+            height: 14.w,
+            decoration: BoxDecoration(
+              color: iconSurface,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Icon(template.icon, color: iconColor, size: 19.sp),
+          ),
+          SizedBox(width: 3.6.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  template.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                SizedBox(height: 0.35.h),
+                Text(
+                  template.description,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.textTheme.bodySmall?.copyWith(
+                    color: context.colorScheme.onSurfaceVariant,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(width: 3.w),
+          _TemplateFavoriteButton(
+            isFavorite: isFavorite,
+            onTap: onFavorite,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TemplateFavoriteButton extends StatelessWidget {
+  const _TemplateFavoriteButton({
+    required this.isFavorite,
+    required this.onTap,
+  });
+
+  final bool isFavorite;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final backgroundColor = isFavorite
+        ? AppColors.forestGreen
+        : (context.isDarkMode
+            ? AppColors.mintSoft.withValues(alpha: 0.14)
+            : AppColors.mintSoft.withValues(alpha: 0.22));
+    final iconColor = isFavorite
+        ? AppColors.white
+        : (context.isDarkMode ? AppColors.mintSoft : AppColors.forestGreen);
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        child: Container(
+          width: 12.5.w,
+          height: 12.5.w,
+          decoration: BoxDecoration(
+            color: backgroundColor,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: isFavorite
+                  ? AppColors.forestGreen
+                  : (context.isDarkMode
+                      ? AppColors.mintSoft.withValues(alpha: 0.18)
+                      : AppColors.mintSoft.withValues(alpha: 0.28)),
+            ),
+          ),
+          child: Icon(
+            isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+            color: iconColor,
+            size: 18.sp,
+          ),
+        ),
       ),
     );
   }
@@ -364,6 +611,7 @@ class AIToolsPage extends StatelessWidget {
       child: Consumer<AIToolsViewModel>(
         builder: (context, vm, _) {
           final repository = context.watch<AppRepository>();
+          final fontScale = context.watch<ThemeViewModel>().fontScale;
           return AppPageScaffold(
             title: 'AI Tools',
             showAppBar: false,
@@ -395,7 +643,7 @@ class AIToolsPage extends StatelessWidget {
                     },
                   ),
                 ),
-                SizedBox(height: 2.h),
+                SizedBox(height: 1.4.h),
                 if (vm.tools.isEmpty)
                   const AppEmptyState(
                     title: 'No tools found',
@@ -408,7 +656,7 @@ class AIToolsPage extends StatelessWidget {
                       title: 'Highlighted Tools',
                       subtitle: 'Most-used writing assistants',
                     ),
-                    SizedBox(height: 1.2.h),
+                    SizedBox(height: 0.9.h),
                     SizedBox(
                       height: 21.4.h,
                       child: ListView.separated(
@@ -429,7 +677,7 @@ class AIToolsPage extends StatelessWidget {
                   ],
                   ...vm.groupedTools.entries.where((entry) => entry.value.isNotEmpty).map(
                     (entry) => Padding(
-                      padding: EdgeInsets.only(bottom: 2.4.h),
+                      padding: EdgeInsets.only(bottom: 2.h),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -437,32 +685,51 @@ class AIToolsPage extends StatelessWidget {
                             title: entry.key,
                             subtitle: _categorySubtitle(entry.key),
                           ),
-                          SizedBox(height: 1.2.h),
-                          GridView.builder(
-                            itemCount: entry.value.length,
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              childAspectRatio: 0.96,
-                              mainAxisSpacing: 1.4.h,
-                              crossAxisSpacing: 3.w,
-                            ),
-                            itemBuilder: (_, index) {
-                              final tool = entry.value[index];
-                              final highlight = tool.title == 'Create Cold Email' || tool.title == 'Rewrite' || tool.title == 'Improve Writing';
-                              return _ToolGridCard(
-                                tool: tool,
-                                highlight: highlight,
-                                isFavorite: repository.isToolFavorite(tool),
-                                onFavorite: () => repository.toggleToolFavorite(tool),
+                          SizedBox(height: 0.8.h),
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              const spacing = 12.0;
+                              final isLargeFont = fontScale > 1.02;
+                              final itemWidth = (constraints.maxWidth - spacing) / 2;
+                              final aspectRatio = isLargeFont ? 0.92 : 1.04;
+
+                              return Wrap(
+                                spacing: spacing,
+                                runSpacing: 12,
+                                children: entry.value.asMap().entries.map((entryItem) {
+                                  final index = entryItem.key;
+                                  final tool = entryItem.value;
+                                  final highlight = tool.title == 'Create Cold Email' ||
+                                      tool.title == 'Rewrite' ||
+                                      tool.title == 'Improve Writing';
+                                  final isOddLastItem =
+                                      entry.value.length.isOdd && index == entry.value.length - 1;
+
+                                  return SizedBox(
+                                    width: isOddLastItem ? constraints.maxWidth : itemWidth,
+                                    child: AspectRatio(
+                                      aspectRatio: isOddLastItem
+                                          ? (isLargeFont ? 1.9 : 2.15)
+                                          : aspectRatio,
+                                      child: _ToolGridCard(
+                                        tool: tool,
+                                        highlight: highlight,
+                                        isFavorite: repository.isToolFavorite(tool),
+                                        onFavorite: () =>
+                                            repository.toggleToolFavorite(tool),
+                                        isWide: isOddLastItem,
+                                      ),
+                                    ),
+                                  );
+                                }).toList(),
                               );
                             },
-                          ),
+                          )
                         ],
                       ),
                     ),
                   ),
+                  SizedBox(height: 8.h),
                 ],
               ],
             ),
@@ -635,7 +902,7 @@ class _AIToolsSectionHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(title, style: context.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-        SizedBox(height: 0.3.h),
+        SizedBox(height: 0.15.h),
         Text(
           subtitle,
           style: context.textTheme.bodySmall?.copyWith(
@@ -744,12 +1011,14 @@ class _ToolGridCard extends StatelessWidget {
     required this.highlight,
     required this.isFavorite,
     required this.onFavorite,
+    this.isWide = false,
   });
 
   final TemplateModel tool;
   final bool highlight;
   final bool isFavorite;
   final VoidCallback onFavorite;
+  final bool isWide;
 
   @override
   Widget build(BuildContext context) {
@@ -757,6 +1026,10 @@ class _ToolGridCard extends StatelessWidget {
     final iconBg = highlight
         ? AppColors.mintSoft.withValues(alpha: context.isDarkMode ? 0.18 : 0.30)
         : AppColors.forestGreen.withValues(alpha: context.isDarkMode ? 0.18 : 0.08);
+    final titleMaxLines = isWide ? 2 : 1;
+    final descriptionMaxLines = isWide ? 2 : 1;
+    final hasNewTag = tool.title == 'Translate' || tool.title == 'Questions Generator';
+    final hasProTag = tool.title == 'Improve Writing' || tool.title == 'Rewrite';
 
     return Material(
       color: Colors.transparent,
@@ -764,7 +1037,7 @@ class _ToolGridCard extends StatelessWidget {
         onTap: () => Navigator.pushNamed(context, AppRoutes.toolDetail, arguments: tool.title),
         borderRadius: BorderRadius.circular(AppRadius.xl),
         child: Container(
-          padding: EdgeInsets.all(3.6.w),
+          padding: EdgeInsets.all(3.2.w),
           decoration: BoxDecoration(
             color: context.isDarkMode ? AppColors.cardDark.withValues(alpha: 0.84) : AppColors.white.withValues(alpha: 0.98),
             borderRadius: BorderRadius.circular(AppRadius.xl),
@@ -798,34 +1071,37 @@ class _ToolGridCard extends StatelessWidget {
                     ),
                 ],
               ),
-              SizedBox(height: 1.2.h),
+              SizedBox(height: 0.9.h),
               Text(
                 tool.title,
-                maxLines: 1,
+                maxLines: titleMaxLines,
                 overflow: TextOverflow.ellipsis,
-                style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              SizedBox(height: 0.4.h),
-              Text(
-                tool.description,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.textTheme.bodySmall?.copyWith(
-                  color: context.colorScheme.onSurfaceVariant,
+                style: context.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-              SizedBox(height: 1.h),
-              const Spacer(),
+              SizedBox(height: 0.25.h),
+              Expanded(
+                child: Text(
+                  tool.description,
+                  maxLines: descriptionMaxLines,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.textTheme.bodySmall?.copyWith(
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              SizedBox(height: 0.55.h),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
-                    child: Row(
+                    child: Wrap(
+                      spacing: 1.2.w,
+                      runSpacing: 0.25.h,
                       children: [
-                        if (tool.title == 'Translate' || tool.title == 'Questions Generator')
-                          const _ToolStatusTag(label: 'New'),
-                        if (tool.title == 'Improve Writing' || tool.title == 'Rewrite')
-                          const _ToolStatusTag(label: 'PRO', premium: true),
+                        if (hasNewTag) const _ToolStatusTag(label: 'New'),
+                        if (hasProTag) const _ToolStatusTag(label: 'PRO', premium: true),
                       ],
                     ),
                   ),
@@ -838,7 +1114,9 @@ class _ToolGridCard extends StatelessWidget {
                   Icon(
                     Icons.arrow_forward_ios_rounded,
                     size: 14.sp,
-                    color: context.isDarkMode ? AppColors.mintSoft.withValues(alpha: 0.86) : context.colorScheme.onSurfaceVariant,
+                    color: context.isDarkMode
+                        ? AppColors.mintSoft.withValues(alpha: 0.86)
+                        : context.colorScheme.onSurfaceVariant,
                   ),
                 ],
               ),
@@ -1495,4 +1773,3 @@ class _SimpleCategoryGrid extends StatelessWidget {
     );
   }
 }
-
