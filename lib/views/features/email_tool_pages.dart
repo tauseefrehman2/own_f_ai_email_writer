@@ -525,6 +525,7 @@ class _AIToolsSearchRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final filterIconColor = context.isDarkMode ? AppColors.mintSoft : AppColors.forestGreen;
     return Row(
       children: [
         Expanded(
@@ -560,7 +561,7 @@ class _AIToolsSearchRow extends StatelessWidget {
                 ),
                 boxShadow: AppShadows.small(isDark: context.isDarkMode),
               ),
-              child: Icon(Icons.tune_rounded, color: AppColors.forestGreen, size: 18.sp),
+              child: Icon(Icons.tune_rounded, color: filterIconColor, size: 18.sp),
             ),
           ),
         ),
@@ -752,6 +753,7 @@ class _ToolGridCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final iconColor = context.isDarkMode ? AppColors.mintSoft : AppColors.forestGreen;
     final iconBg = highlight
         ? AppColors.mintSoft.withValues(alpha: context.isDarkMode ? 0.18 : 0.30)
         : AppColors.forestGreen.withValues(alpha: context.isDarkMode ? 0.18 : 0.08);
@@ -782,7 +784,7 @@ class _ToolGridCard extends StatelessWidget {
                       color: iconBg,
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(tool.icon, color: AppColors.forestGreen, size: 16.sp),
+                    child: Icon(tool.icon, color: iconColor, size: 16.sp),
                   ),
                   const Spacer(),
                   if (highlight)
@@ -833,7 +835,11 @@ class _ToolGridCard extends StatelessWidget {
                     size: 18,
                   ),
                   SizedBox(width: 1.w),
-                  Icon(Icons.arrow_forward_ios_rounded, size: 14.sp, color: context.colorScheme.onSurfaceVariant),
+                  Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 14.sp,
+                    color: context.isDarkMode ? AppColors.mintSoft.withValues(alpha: 0.86) : context.colorScheme.onSurfaceVariant,
+                  ),
                 ],
               ),
             ],
@@ -858,7 +864,9 @@ class _ToolStatusTag extends StatelessWidget {
     final background = premium
         ? AppColors.mintSoft.withValues(alpha: context.isDarkMode ? 0.16 : 0.28)
         : AppColors.forestGreen.withValues(alpha: context.isDarkMode ? 0.16 : 0.10);
-    final textColor = premium ? AppColors.forestGreen : (context.isDarkMode ? AppColors.white : AppColors.forestGreen);
+    final textColor = premium
+        ? (context.isDarkMode ? AppColors.mintSoft : AppColors.forestGreen)
+        : (context.isDarkMode ? AppColors.white : AppColors.forestGreen);
 
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 2.2.w, vertical: 0.35.h),

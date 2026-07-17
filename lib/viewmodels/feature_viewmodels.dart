@@ -730,7 +730,7 @@ class HistoryDetailViewModel extends BaseScreenViewModel {
   List<String> get lengths => const ['Short', 'Medium', 'Long'];
   List<String> get emojiLevels => const ['None', 'Low', 'Medium', 'High'];
 
-  String get originalBody => message.preview;
+  String get originalBody => _sanitizeBody(message.preview);
 
   String _recipientName() {
     final sender = message.sender.toLowerCase();
@@ -754,21 +754,33 @@ class HistoryDetailViewModel extends BaseScreenViewModel {
     return [
       'Subject: ${message.subject}',
       '',
-      'Tone: $tone',
-      'Length: $length',
-      'Emoji: $emoji',
-      '',
       'Hi ${_recipientName()},',
       '',
-      'Here is a refined version of the original message from ${message.sender}.',
-      '',
       originalBody,
-      '',
-      'This rewritten version is optimized for a $tone tone with $length length and $emoji emoji level.',
       '',
       'Best regards,',
       _signatureName(),
     ].join('\n');
+  }
+
+  String _sanitizeBody(String input) {
+    final filteredLines = input
+        .split('\n')
+        .where((line) {
+          final trimmed = line.trim();
+          if (trimmed.isEmpty) return true;
+          final normalized = trimmed.toLowerCase();
+          if (normalized.startsWith('language:')) return false;
+          if (normalized.startsWith('tone:')) return false;
+          if (normalized.startsWith('length:')) return false;
+          if (normalized.startsWith('emoji:')) return false;
+          if (normalized == 'start by describing the email you want to write.') return false;
+          return true;
+        })
+        .toList(growable: false);
+
+    final cleaned = filteredLines.join('\n').replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
+    return cleaned;
   }
 
   DraftModel toDraft() {

@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:responsive_sizer/responsive_sizer.dart';
@@ -65,54 +67,94 @@ class _AnimatedBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDarkMode;
-    return Container(
-      margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, 2.h),
-      padding: EdgeInsets.all(1.2.h),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.cardDark.withOpacity(0.96) : AppColors.white,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: Border.all(color: isDark ? AppColors.borderDark : AppColors.borderLight),
-        boxShadow: AppShadows.medium(isDark: isDark),
-      ),
-      child: Row(
-        children: List.generate(items.length, (index) {
-          final item = items[index];
-          final selected = index == currentIndex;
-          return Expanded(
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              padding: EdgeInsets.symmetric(vertical: 1.2.h),
-              decoration: BoxDecoration(
-                color: selected ? AppColors.primary.withOpacity(isDark ? 0.28 : 0.12) : Colors.transparent,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-              ),
-              child: InkWell(
-                onTap: () => onTap(index),
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      item.icon,
-                      size: selected ? 19.sp : 18.sp,
-                      color: selected ? AppColors.primary : (isDark ? AppColors.mutedDark : AppColors.mutedLight),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      item.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.textTheme.labelSmall?.copyWith(
-                        color: selected ? AppColors.primary : (isDark ? AppColors.mutedDark : AppColors.mutedLight),
+    final navBackground = isDark ? AppColors.cardDark.withValues(alpha: 0.82) : AppColors.white.withValues(alpha: 0.88);
+    final borderColor = isDark ? AppColors.white.withValues(alpha: 0.07) : AppColors.white.withValues(alpha: 0.72);
+
+    return SafeArea(
+      minimum: EdgeInsets.fromLTRB(5.w, 0.6.h, 5.w, 2.2.h),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(3.6.h),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: Container(
+            margin: EdgeInsets.zero,
+            padding: EdgeInsets.symmetric(horizontal: 2.2.w, vertical: 1.1.h),
+            decoration: BoxDecoration(
+              color: navBackground,
+              borderRadius: BorderRadius.circular(3.6.h),
+              border: Border.all(color: borderColor),
+              boxShadow: AppShadows.floating(isDark: isDark),
+            ),
+            child: Row(
+              children: List.generate(items.length, (index) {
+                final item = items[index];
+                final selected = index == currentIndex;
+                final iconColor = selected ? AppColors.forestGreen : const Color(0xFF999999);
+                final labelColor = selected ? AppColors.forestGreen : const Color(0xFF999999);
+
+                return Expanded(
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () => onTap(index),
+                      borderRadius: BorderRadius.circular(AppRadius.xl),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(vertical: 0.55.h, horizontal: 0.5.w),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 220),
+                              curve: Curves.easeOutCubic,
+                              padding: EdgeInsets.all(selected ? 1.25.h : 1.05.h),
+                              decoration: BoxDecoration(
+                                color: selected
+                                    ? AppColors.forestGreen.withValues(alpha: isDark ? 0.16 : 0.10)
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(AppRadius.pill),
+                                border: selected
+                                    ? Border.all(
+                                        color: AppColors.forestGreen.withValues(alpha: isDark ? 0.22 : 0.10),
+                                      )
+                                    : null,
+                              ),
+                              child: Icon(
+                                item.icon,
+                                size: 18.sp,
+                                color: iconColor,
+                              ),
+                            ),
+                            SizedBox(height: 0.45.h),
+                            Text(
+                              item.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.textTheme.labelSmall?.copyWith(
+                                color: labelColor,
+                                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                              ),
+                            ),
+                            SizedBox(height: 0.55.h),
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 220),
+                              curve: Curves.easeOutCubic,
+                              height: 0.45.h,
+                              width: selected ? 6.5.w : 0,
+                              decoration: BoxDecoration(
+                                color: AppColors.forestGreen,
+                                borderRadius: BorderRadius.circular(AppRadius.pill),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ],
-                ),
-              ),
+                  ),
+                );
+              }),
             ),
-          );
-        }),
+          ),
+        ),
       ),
     );
   }

@@ -1809,16 +1809,19 @@ class AppBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final backgroundColor = color.withOpacity(0.12);
-    final textColor = ThemeData.estimateBrightnessForColor(backgroundColor) == Brightness.dark
-        ? AppColors.white
-        : AppColors.textLight;
+    final backgroundColor = context.isDarkMode
+        ? color.withValues(alpha: 0.20)
+        : color.withValues(alpha: 0.12);
+    final textColor = context.isDarkMode ? color : AppColors.textLight;
 
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 0.8.h),
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(
+          color: color.withValues(alpha: context.isDarkMode ? 0.28 : 0.14),
+        ),
       ),
       child: Text(label, style: context.textTheme.labelSmall?.copyWith(color: textColor)),
     );
@@ -1834,10 +1837,10 @@ class AppTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final backgroundColor = isPremium
-        ? AppColors.premium.withValues(alpha: context.isDarkMode ? 0.14 : 0.18)
-        : (context.isDarkMode ? AppColors.cardDark.withValues(alpha: 0.82) : AppColors.lightGreen.withValues(alpha: 0.24));
+        ? AppColors.premium.withValues(alpha: context.isDarkMode ? 0.22 : 0.18)
+        : (context.isDarkMode ? AppColors.mintSoft.withValues(alpha: 0.16) : AppColors.lightGreen.withValues(alpha: 0.24));
     final textColor = isPremium
-        ? AppColors.premium
+        ? (context.isDarkMode ? AppColors.mintSoft : AppColors.premium)
         : (ThemeData.estimateBrightnessForColor(backgroundColor) == Brightness.dark ? AppColors.white : AppColors.textLight);
 
     final tag = Container(
@@ -1845,13 +1848,13 @@ class AppTag extends StatelessWidget {
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(
-          color: isPremium
-              ? AppColors.premium.withValues(alpha: 0.34)
-              : (context.isDarkMode ? AppColors.white.withValues(alpha: 0.07) : AppColors.borderLight),
+          border: Border.all(
+            color: isPremium
+                ? (context.isDarkMode ? AppColors.mintSoft.withValues(alpha: 0.34) : AppColors.premium.withValues(alpha: 0.34))
+                : (context.isDarkMode ? AppColors.mintSoft.withValues(alpha: 0.16) : AppColors.borderLight),
+          ),
         ),
-      ),
-      child: Text(label, style: context.textTheme.labelSmall?.copyWith(color: textColor)),
+        child: Text(label, style: context.textTheme.labelSmall?.copyWith(color: textColor)),
     );
 
     if (!isPremium) {
@@ -1881,15 +1884,25 @@ class AppFavoriteIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      visualDensity: VisualDensity.compact,
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints(minHeight: 36, minWidth: 36),
-      onPressed: onPressed,
-      icon: Icon(
-        isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-        color: AppColors.accent,
-        size: size.sp,
+    final buttonColor = context.isDarkMode ? AppColors.mintSoft : AppColors.accent;
+    return Container(
+      decoration: BoxDecoration(
+        color: context.isDarkMode ? AppColors.mintSoft.withValues(alpha: 0.12) : AppColors.accent.withValues(alpha: 0.10),
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: context.isDarkMode ? AppColors.mintSoft.withValues(alpha: 0.18) : AppColors.accent.withValues(alpha: 0.14),
+        ),
+      ),
+      child: IconButton(
+        visualDensity: VisualDensity.compact,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(minHeight: 36, minWidth: 36),
+        onPressed: onPressed,
+        icon: Icon(
+          isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+          color: buttonColor,
+          size: size.sp,
+        ),
       ),
     );
   }
