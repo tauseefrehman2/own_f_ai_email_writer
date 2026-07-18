@@ -255,7 +255,7 @@ class _ExecutiveHeroPanel extends StatelessWidget {
         : AppColors.white.withValues(alpha: 0.94);
     final panelBorder = isDark
         ? AppColors.white.withValues(alpha: 0.06)
-        : AppColors.forestGreen.withValues(alpha: 0.08);
+        : AppColors.forestGreen.withValues(alpha: 0.14);
 
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 3.4.w, vertical: 2.h),
@@ -281,10 +281,10 @@ class _ExecutiveHeroPanel extends StatelessWidget {
               color: context.colorScheme.onSurface,
             ),
           ),
-          SizedBox(height: 0.35.h),
+          SizedBox(height: 0.3.h),
           Text(
             'Saved progress and writing activity at a glance',
-            style: context.textTheme.bodySmall?.copyWith(
+            style: context.textTheme.bodyMedium?.copyWith(
               color: context.colorScheme.onSurfaceVariant,
               height: 1.3,
             ),
@@ -366,7 +366,7 @@ class _HeroMetricCard extends StatelessWidget {
         : AppColors.backgroundSoft.withValues(alpha: 0.96);
     final borderColor = isDark
         ? AppColors.mintSoft.withValues(alpha: 0.12)
-        : AppColors.forestGreen.withValues(alpha: 0.10);
+        : AppColors.forestGreen;
     final iconBg = isDark
         ? AppColors.mintSoft.withValues(alpha: 0.14)
         : AppColors.lightGreen.withValues(alpha: 0.62);
@@ -400,6 +400,9 @@ class _HeroMetricCard extends StatelessWidget {
                   height: 9.6.w,
                   decoration: BoxDecoration(
                     color: iconBg,
+                    border: Border.all(
+                      color: isDark ? AppColors.mintSoft : AppColors.forestGreen,
+                    ),
                     borderRadius: BorderRadius.circular(AppRadius.md),
                   ),
                   child: Icon(icon, color: iconColor, size: 18.sp),
@@ -479,7 +482,7 @@ class _HeroMetricCardWide extends StatelessWidget {
         : AppColors.backgroundSoft.withValues(alpha: 0.96);
     final borderColor = isDark
         ? AppColors.mintSoft.withValues(alpha: 0.12)
-        : AppColors.forestGreen.withValues(alpha: 0.10);
+        : AppColors.forestGreen;
     final iconBg = isDark
         ? AppColors.mintSoft.withValues(alpha: 0.14)
         : AppColors.lightGreen.withValues(alpha: 0.62);
@@ -514,6 +517,9 @@ class _HeroMetricCardWide extends StatelessWidget {
                     height: 9.6.w,
                     decoration: BoxDecoration(
                       color: iconBg,
+                      border: Border.all(
+                        color: isDark ? AppColors.mintSoft : AppColors.forestGreen,
+                      ),
                       borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                     child: Icon(icon, color: iconColor, size: 18.sp),
@@ -664,7 +670,7 @@ class _MinimalQuickActionCard extends StatelessWidget {
         : AppColors.lightGreen.withValues(alpha: 0.72);
     final cardBorder = isDark
         ? AppColors.mintSoft.withValues(alpha: 0.14)
-        : AppColors.forestGreen.withValues(alpha: 0.10);
+        : AppColors.forestGreen;
     final primaryTextColor = context.colorScheme.onSurface;
     final secondaryTextColor = context.colorScheme.onSurfaceVariant;
     final arrowColor = isDark ? AppColors.mintSoft : AppColors.forestGreen;
@@ -684,7 +690,7 @@ class _MinimalQuickActionCard extends StatelessWidget {
             color: cardBackground,
             borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(
-              color: AppColors.forestGreen.withValues(alpha: isDark ? 0.24 : 0.18),
+              color: AppColors.forestGreen,
             ),
             boxShadow: [
               BoxShadow(
@@ -1064,11 +1070,24 @@ class _HistoryHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      'History',
-      style: context.textTheme.headlineMedium?.copyWith(
-        fontWeight: FontWeight.w700,
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'History',
+          style: context.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        SizedBox(height: 0.35.h),
+        Text(
+          'Search, filter, and revisit your generated drafts',
+          style: context.textTheme.bodySmall?.copyWith(
+            color: context.colorScheme.onSurfaceVariant,
+            height: 1.25,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -1940,13 +1959,14 @@ class _SettingsHeader extends StatelessWidget {
       children: [
         Text(
           'Settings',
-          style: context.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700),
+          style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
         ),
         SizedBox(height: 0.35.h),
         Text(
           'Personalize your writing experience',
-          style: context.textTheme.bodyMedium?.copyWith(
+          style: context.textTheme.bodySmall?.copyWith(
             color: context.colorScheme.onSurfaceVariant,
+            height: 1.25,
           ),
         ),
       ],

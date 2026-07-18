@@ -47,7 +47,7 @@ class AppPageScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final dividerColor = context.isDarkMode
         ? AppColors.white.withValues(alpha: 0.08)
-        : AppColors.forestGreen.withValues(alpha: 0.10);
+        : AppColors.forestGreen;
 
     return Scaffold(
       extendBody: true,
@@ -59,14 +59,21 @@ class AppPageScaffold extends StatelessWidget {
               titleSpacing: 4.w,
               title: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(title, style: context.textTheme.titleLarge),
+                  Text(
+                    title,
+                    style: context.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   if (subtitle != null) ...[
                     const Gap(2),
                     Text(
                       subtitle!,
                       style: context.textTheme.bodySmall?.copyWith(
                         color: context.colorScheme.onSurfaceVariant,
+                        height: 1.25,
                       ),
                     ),
                   ],
@@ -357,10 +364,10 @@ class AppSectionHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(title, style: context.textTheme.titleLarge),
-              const Gap(4),
+              const Gap(0),
               Text(
                 subtitle,
-                style: context.textTheme.bodySmall?.copyWith(
+                style: context.textTheme.bodyLarge?.copyWith(
                   color: context.colorScheme.onSurfaceVariant,
                 ),
               ),
@@ -1904,15 +1911,31 @@ class AppFavoriteIconButton extends StatelessWidget {
     required this.isFavorite,
     required this.onPressed,
     this.size = 20,
+    this.showBackground = true,
   });
 
   final bool isFavorite;
   final VoidCallback onPressed;
   final double size;
+  final bool showBackground;
 
   @override
   Widget build(BuildContext context) {
     final buttonColor = context.isDarkMode ? AppColors.mintSoft : AppColors.accent;
+    final button = IconButton(
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minHeight: 36, minWidth: 36),
+      onPressed: onPressed,
+      icon: Icon(
+        isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+        color: buttonColor,
+        size: size.sp,
+      ),
+    );
+
+    if (!showBackground) return button;
+
     return Container(
       decoration: BoxDecoration(
         color: context.isDarkMode ? AppColors.mintSoft.withValues(alpha: 0.12) : AppColors.accent.withValues(alpha: 0.10),
@@ -1921,17 +1944,7 @@ class AppFavoriteIconButton extends StatelessWidget {
           color: context.isDarkMode ? AppColors.mintSoft.withValues(alpha: 0.18) : AppColors.accent.withValues(alpha: 0.14),
         ),
       ),
-      child: IconButton(
-        visualDensity: VisualDensity.compact,
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints(minHeight: 36, minWidth: 36),
-        onPressed: onPressed,
-        icon: Icon(
-          isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-          color: buttonColor,
-          size: size.sp,
-        ),
-      ),
+      child: button,
     );
   }
 }
@@ -2253,4 +2266,3 @@ class AppSlidableCard extends StatelessWidget {
     );
   }
 }
-

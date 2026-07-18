@@ -348,15 +348,16 @@ class _TemplateLibraryTopBar extends StatelessWidget {
           'Template Library',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: context.textTheme.headlineMedium?.copyWith(
+          style: context.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w700,
           ),
         ),
         SizedBox(height: 0.35.h),
         Text(
           'Search and filter polished email templates',
-          style: context.textTheme.bodyMedium?.copyWith(
+          style: context.textTheme.bodySmall?.copyWith(
             color: context.colorScheme.onSurfaceVariant,
+            height: 1.25,
           ),
         ),
       ],
@@ -587,7 +588,6 @@ class AIToolsPage extends StatelessWidget {
       child: Consumer<AIToolsViewModel>(
         builder: (context, vm, _) {
           final repository = context.watch<AppRepository>();
-          final fontScale = context.watch<ThemeViewModel>().fontScale;
           return AppPageScaffold(
             title: 'AI Tools',
             showAppBar: false,
@@ -602,20 +602,19 @@ class AIToolsPage extends StatelessWidget {
                   onCategorySelected: vm.setCategory,
                 ),
                 SizedBox(height: 1.4.h),
-                SizedBox(
-                  height: 5.2.h,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: vm.categories.length,
-                    separatorBuilder: (_, __) => SizedBox(width: 2.w),
-                    itemBuilder: (_, index) {
-                      final category = vm.categories[index];
-                      return AppChip(
-                        label: category,
-                        selected: category == vm.selectedCategory,
-                        onTap: () => vm.setCategory(category),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: vm.categories.map((category) {
+                      return Padding(
+                        padding: EdgeInsets.only(right: 2.w),
+                        child: AppChip(
+                          label: category,
+                          selected: category == vm.selectedCategory,
+                          onTap: () => vm.setCategory(category),
+                        ),
                       );
-                    },
+                    }).toList(growable: false),
                   ),
                 ),
                 SizedBox(height: 1.4.h),
@@ -626,30 +625,6 @@ class AIToolsPage extends StatelessWidget {
                     icon: Icons.auto_fix_high_rounded,
                   )
                 else ...[
-                  if (vm.featuredTools.isNotEmpty) ...[
-                    _AIToolsSectionHeader(
-                      title: 'Highlighted Tools',
-                      subtitle: 'Most-used writing assistants',
-                    ),
-                    SizedBox(height: 0.9.h),
-                    SizedBox(
-                      height: 21.4.h,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: vm.featuredTools.length,
-                        separatorBuilder: (_, __) => SizedBox(width: 3.w),
-                        itemBuilder: (_, index) {
-                          final tool = vm.featuredTools[index];
-                          return _FeaturedToolCard(
-                            tool: tool,
-                            isFavorite: repository.isToolFavorite(tool),
-                            onFavorite: () => repository.toggleToolFavorite(tool),
-                          );
-                        },
-                      ),
-                    ),
-                    SizedBox(height: 2.4.h),
-                  ],
                   ...vm.groupedTools.entries.where((entry) => entry.value.isNotEmpty).map(
                     (entry) => Padding(
                       padding: EdgeInsets.only(bottom: 2.h),
@@ -661,45 +636,18 @@ class AIToolsPage extends StatelessWidget {
                             subtitle: _categorySubtitle(entry.key),
                           ),
                           SizedBox(height: 0.8.h),
-                          LayoutBuilder(
-                            builder: (context, constraints) {
-                              const spacing = 12.0;
-                              final isLargeFont = fontScale > 1.02;
-                              final itemWidth = (constraints.maxWidth - spacing) / 2;
-                              final aspectRatio = isLargeFont ? 0.92 : 1.04;
-
-                              return Wrap(
-                                spacing: spacing,
-                                runSpacing: 12,
-                                children: entry.value.asMap().entries.map((entryItem) {
-                                  final index = entryItem.key;
-                                  final tool = entryItem.value;
-                                  final highlight = tool.title == 'Create Cold Email' ||
-                                      tool.title == 'Rewrite' ||
-                                      tool.title == 'Improve Writing';
-                                  final isOddLastItem =
-                                      entry.value.length.isOdd && index == entry.value.length - 1;
-
-                                  return SizedBox(
-                                    width: isOddLastItem ? constraints.maxWidth : itemWidth,
-                                    child: AspectRatio(
-                                      aspectRatio: isOddLastItem
-                                          ? (isLargeFont ? 1.9 : 2.15)
-                                          : aspectRatio,
-                                      child: _ToolGridCard(
-                                        tool: tool,
-                                        highlight: highlight,
-                                        isFavorite: repository.isToolFavorite(tool),
-                                        onFavorite: () =>
-                                            repository.toggleToolFavorite(tool),
-                                        isWide: isOddLastItem,
-                                      ),
-                                    ),
-                                  );
-                                }).toList(),
+                          Column(
+                            children: entry.value.map((tool) {
+                              return Padding(
+                                padding: EdgeInsets.only(bottom: 1.2.h),
+                                child: _ToolGridCard(
+                                  tool: tool,
+                                  isFavorite: repository.isToolFavorite(tool),
+                                  onFavorite: () => repository.toggleToolFavorite(tool),
+                                ),
                               );
-                            },
-                          )
+                            }).toList(growable: false),
+                          ),
                         ],
                       ),
                     ),
@@ -736,15 +684,16 @@ class _AIToolsHeader extends StatelessWidget {
       children: [
         Text(
           'AI Tools',
-          style: context.textTheme.headlineMedium?.copyWith(
+          style: context.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w700,
           ),
         ),
         SizedBox(height: 0.4.h),
         Text(
           'Supercharge your writing with specialized AI assistants.',
-          style: context.textTheme.bodyMedium?.copyWith(
+          style: context.textTheme.bodySmall?.copyWith(
             color: context.colorScheme.onSurfaceVariant,
+            height: 1.25,
           ),
         ),
       ],
@@ -778,7 +727,7 @@ class _AIToolsSearchRow extends StatelessWidget {
               border: Border.all(
                 color: context.isDarkMode ? AppColors.white.withValues(alpha: 0.06) : AppColors.borderLight,
               ),
-              boxShadow: AppShadows.small(isDark: context.isDarkMode),
+            //  boxShadow: AppShadows.small(isDark: context.isDarkMode),
             ),
             child: AppSearchBar(
               hintText: 'Search for a tool...',
@@ -794,14 +743,14 @@ class _AIToolsSearchRow extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.lg),
             child: Container(
               width: 13.w,
-              height: 13.w,
+              height: 14.w,
               decoration: BoxDecoration(
                 color: context.isDarkMode ? AppColors.cardDark.withValues(alpha: 0.88) : AppColors.white,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
+                borderRadius: BorderRadius.circular(AppRadius.md),
                 border: Border.all(
                   color: context.isDarkMode ? AppColors.white.withValues(alpha: 0.06) : AppColors.borderLight,
                 ),
-                boxShadow: AppShadows.small(isDark: context.isDarkMode),
+             //   boxShadow: AppShadows.small(isDark: context.isDarkMode),
               ),
               child: Icon(Icons.tune_rounded, color: filterIconColor, size: 18.sp),
             ),
@@ -876,7 +825,7 @@ class _AIToolsSectionHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: context.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+        Text(title, style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
         SizedBox(height: 0.15.h),
         Text(
           subtitle,
@@ -889,211 +838,108 @@ class _AIToolsSectionHeader extends StatelessWidget {
   }
 }
 
-class _FeaturedToolCard extends StatelessWidget {
-  const _FeaturedToolCard({
-    required this.tool,
-    required this.isFavorite,
-    required this.onFavorite,
-  });
-
-  final TemplateModel tool;
-  final bool isFavorite;
-  final VoidCallback onFavorite;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 64.w,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () => Navigator.pushNamed(context, AppRoutes.toolDetail, arguments: tool.title),
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          child: Container(
-            padding: EdgeInsets.all(4.w),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [
-                  AppColors.forestGreen,
-                  Color(0xFF1F5F28),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(AppRadius.xl),
-              border: Border.all(color: AppColors.white.withValues(alpha: 0.08)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: EdgeInsets.all(2.6.w),
-                      decoration: BoxDecoration(
-                        color: AppColors.mintSoft.withValues(alpha: 0.2),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(tool.icon, color: AppColors.white, size: 18.sp),
-                    ),
-                    const Spacer(),
-                    AppFavoriteIconButton(
-                      isFavorite: isFavorite,
-                      onPressed: onFavorite,
-                      size: 18,
-                    ),
-                  ],
-                ),
-                SizedBox(height: 1.6.h),
-                Text(
-                  tool.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.textTheme.titleLarge?.copyWith(
-                    color: AppColors.white,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                SizedBox(height: 0.45.h),
-                Text(
-                  tool.description,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.textTheme.bodySmall?.copyWith(
-                    color: AppColors.white.withValues(alpha: 0.82),
-                  ),
-                ),
-                const Spacer(),
-                Row(
-                  children: [
-                    const _ToolStatusTag(label: 'PRO', premium: true),
-                    const Spacer(),
-                    Icon(Icons.arrow_forward_rounded, color: AppColors.white, size: 18.sp),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _ToolGridCard extends StatelessWidget {
   const _ToolGridCard({
     required this.tool,
-    required this.highlight,
     required this.isFavorite,
     required this.onFavorite,
-    this.isWide = false,
   });
 
   final TemplateModel tool;
-  final bool highlight;
   final bool isFavorite;
   final VoidCallback onFavorite;
-  final bool isWide;
 
   @override
   Widget build(BuildContext context) {
     final iconColor = context.isDarkMode ? AppColors.mintSoft : AppColors.forestGreen;
-    final iconBg = highlight
-        ? AppColors.mintSoft.withValues(alpha: context.isDarkMode ? 0.18 : 0.30)
-        : AppColors.forestGreen.withValues(alpha: context.isDarkMode ? 0.18 : 0.08);
-    final titleMaxLines = isWide ? 2 : 1;
-    final descriptionMaxLines = isWide ? 2 : 1;
-    final hasNewTag = tool.title == 'Translate' || tool.title == 'Questions Generator';
-    final hasProTag = tool.title == 'Improve Writing' || tool.title == 'Rewrite';
+    final iconBg = context.isDarkMode
+        ? AppColors.mintSoft.withValues(alpha: 0.18)
+        : AppColors.forestGreen.withValues(alpha: 0.10);
+    final borderColor = context.isDarkMode
+        ? AppColors.white.withValues(alpha: 0.06)
+        : AppColors.borderLight;
+    final cardShadow = Colors.black.withValues(alpha: context.isDarkMode ? 0.06 : 0.03);
+    final arrowColor = context.isDarkMode
+        ? AppColors.mintSoft.withValues(alpha: 0.92)
+        : AppColors.forestGreen;
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: () => Navigator.pushNamed(context, AppRoutes.toolDetail, arguments: tool.title),
-        borderRadius: BorderRadius.circular(AppRadius.xl),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         child: Container(
-          padding: EdgeInsets.all(3.2.w),
+          padding: EdgeInsets.symmetric(horizontal: 3.6.w, vertical: 1.7.h),
           decoration: BoxDecoration(
             color: context.isDarkMode ? AppColors.cardDark.withValues(alpha: 0.84) : AppColors.white.withValues(alpha: 0.98),
-            borderRadius: BorderRadius.circular(AppRadius.xl),
-            border: Border.all(
-              color: context.isDarkMode ? AppColors.white.withValues(alpha: 0.06) : AppColors.borderLight,
-            ),
-            boxShadow: AppShadows.small(isDark: context.isDarkMode),
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            border: Border.all(color: borderColor),
+            boxShadow: [
+              BoxShadow(
+                color: cardShadow,
+                blurRadius: 12,
+                offset: const Offset(0, 6),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    padding: EdgeInsets.all(2.8.w),
+                    padding: EdgeInsets.all(2.9.w),
                     decoration: BoxDecoration(
+                      border: Border.all(
+                        color: context.isDarkMode ? AppColors.white.withValues(alpha: 0.06) : AppColors.borderLight,
+                      ),
+
                       color: iconBg,
                       shape: BoxShape.circle,
                     ),
                     child: Icon(tool.icon, color: iconColor, size: 16.sp),
                   ),
                   const Spacer(),
-                  if (highlight)
-                    Container(
-                      width: 10.w,
-                      height: 0.45.h,
-                      decoration: BoxDecoration(
-                        color: AppColors.mintSoft,
-                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                  Row(
+                    children: [
+                      AppFavoriteIconButton(
+                        isFavorite: isFavorite,
+                        onPressed: onFavorite,
+                        size: 19.sp,
+                        showBackground: false,
                       ),
-                    ),
+                      SizedBox(width: 0.0.w),
+                      Icon(
+                        Icons.arrow_forward_ios,
+                        size: 16.sp,
+                        color: arrowColor,
+                      ),
+                    ],
+                  ),
+
                 ],
               ),
-              SizedBox(height: 0.9.h),
+              SizedBox(height: 1.2.h),
               Text(
                 tool.title,
-                maxLines: titleMaxLines,
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: context.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              SizedBox(height: 0.25.h),
-              Expanded(
-                child: Text(
-                  tool.description,
-                  maxLines: descriptionMaxLines,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.textTheme.bodySmall?.copyWith(
-                    color: context.colorScheme.onSurfaceVariant,
-                  ),
+              SizedBox(height: 0.35.h),
+              Text(
+                tool.description,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: context.textTheme.bodySmall?.copyWith(
+                  color: context.colorScheme.onSurfaceVariant,
+                  height: 1.35,
                 ),
-              ),
-              SizedBox(height: 0.55.h),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Wrap(
-                      spacing: 1.2.w,
-                      runSpacing: 0.25.h,
-                      children: [
-                        if (hasNewTag) const _ToolStatusTag(label: 'New'),
-                        if (hasProTag) const _ToolStatusTag(label: 'PRO', premium: true),
-                      ],
-                    ),
-                  ),
-                  AppFavoriteIconButton(
-                    isFavorite: isFavorite,
-                    onPressed: onFavorite,
-                    size: 18,
-                  ),
-                  SizedBox(width: 1.w),
-                  Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    size: 14.sp,
-                    color: context.isDarkMode
-                        ? AppColors.mintSoft.withValues(alpha: 0.86)
-                        : context.colorScheme.onSurfaceVariant,
-                  ),
-                ],
               ),
             ],
           ),
