@@ -31,6 +31,7 @@ class AppPageScaffold extends StatelessWidget {
     this.scrollable = true,
     this.fab,
     this.showAppBar = true,
+    this.fixedHeader,
   });
 
   final String title;
@@ -40,9 +41,14 @@ class AppPageScaffold extends StatelessWidget {
   final bool scrollable;
   final Widget? fab;
   final bool showAppBar;
+  final Widget? fixedHeader;
 
   @override
   Widget build(BuildContext context) {
+    final dividerColor = context.isDarkMode
+        ? AppColors.white.withValues(alpha: 0.08)
+        : AppColors.forestGreen.withValues(alpha: 0.10);
+
     return Scaffold(
       extendBody: true,
       extendBodyBehindAppBar: showAppBar,
@@ -67,6 +73,10 @@ class AppPageScaffold extends StatelessWidget {
                 ],
               ),
               actions: actions,
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(1),
+                child: Container(height: 1, color: dividerColor),
+              ),
             )
           : null,
       body: Container(
@@ -93,27 +103,43 @@ class AppPageScaffold extends StatelessWidget {
                   color: AppColors.premium.withValues(alpha: context.isDarkMode ? 0.12 : 0.07),
                 ),
               ),
-              scrollable
-                  ? Align(
-                      alignment: Alignment.topCenter,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: 96.w),
-                        child: SingleChildScrollView(
-                          padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 4.h),
-                          child: child,
-                        ),
-                      ),
-                    )
-                  : Align(
-                      alignment: Alignment.topCenter,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: 96.w),
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 4.h),
-                          child: child,
-                        ),
-                      ),
-                    ),
+              Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: 96.w),
+                  child: fixedHeader != null
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Padding(
+                              padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 1.1.h),
+                              child: fixedHeader!,
+                            ),
+                            Container(height: 1, color: dividerColor),
+                            Expanded(
+                              child: scrollable
+                                  ? SingleChildScrollView(
+                                      padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 4.h),
+                                      child: child,
+                                    )
+                                  : Padding(
+                                      padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 4.h),
+                                      child: child,
+                                    ),
+                            ),
+                          ],
+                        )
+                      : (scrollable
+                          ? SingleChildScrollView(
+                              padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 4.h),
+                              child: child,
+                            )
+                          : Padding(
+                              padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 4.h),
+                              child: child,
+                            )),
+                ),
+              ),
             ],
           ),
         ),

@@ -282,11 +282,10 @@ class EmailTemplatesPage extends StatelessWidget {
           return AppPageScaffold(
             title: 'Template Library',
             showAppBar: false,
+            fixedHeader: const _TemplateLibraryTopBar(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const _TemplateLibraryTopBar(),
-                SizedBox(height: 1.6.h),
                 _TemplateSearchField(onChanged: vm.updateSearch),
                 SizedBox(height: 1.4.h),
                 SizedBox(
@@ -342,45 +341,22 @@ class _TemplateLibraryTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: () => Navigator.pop(context),
-            borderRadius: BorderRadius.circular(AppRadius.circular),
-            child: Container(
-              width: 11.w,
-              height: 11.w,
-              decoration: BoxDecoration(
-                color: context.isDarkMode
-                    ? AppColors.cardDark.withValues(alpha: 0.88)
-                    : AppColors.white.withValues(alpha: 0.96),
-                borderRadius: BorderRadius.circular(AppRadius.circular),
-                border: Border.all(
-                  color: context.isDarkMode
-                      ? AppColors.white.withValues(alpha: 0.06)
-                      : AppColors.borderLight,
-                ),
-                boxShadow: AppShadows.small(isDark: context.isDarkMode),
-              ),
-              child: Icon(
-                Icons.arrow_back_rounded,
-                color: context.isDarkMode ? AppColors.mintSoft : AppColors.forestGreen,
-                size: 17.sp,
-              ),
-            ),
+        Text(
+          'Template Library',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: context.textTheme.headlineMedium?.copyWith(
+            fontWeight: FontWeight.w700,
           ),
         ),
-        SizedBox(width: 3.w),
-        Expanded(
-          child: Text(
-            'Template Library',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
+        SizedBox(height: 0.35.h),
+        Text(
+          'Search and filter polished email templates',
+          style: context.textTheme.bodyMedium?.copyWith(
+            color: context.colorScheme.onSurfaceVariant,
           ),
         ),
       ],
@@ -615,11 +591,10 @@ class AIToolsPage extends StatelessWidget {
           return AppPageScaffold(
             title: 'AI Tools',
             showAppBar: false,
+            fixedHeader: const _AIToolsHeader(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const _AIToolsHeader(),
-                SizedBox(height: 1.8.h),
                 _AIToolsSearchRow(
                   onChanged: vm.updateSearch,
                   selectedCategory: vm.selectedCategory,

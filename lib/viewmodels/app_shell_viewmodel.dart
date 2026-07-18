@@ -6,7 +6,7 @@ class AppShellViewModel extends ChangeNotifier {
   int get currentIndex => _currentIndex;
 
   void setIndex(int index) {
-    if (index < 0 || index > 3) return;
+    if (index < 0 || index > 4) return;
     if (_currentIndex == index) return;
     _currentIndex = index;
     notifyListeners();

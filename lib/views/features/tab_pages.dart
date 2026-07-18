@@ -35,88 +35,53 @@ class HomePageContent extends StatelessWidget {
       child: Consumer<HomeViewModel>(
         builder: (context, vm, _) {
           final repository = context.watch<AppRepository>();
-          final latestDraft = vm.recentDrafts.isEmpty ? null : vm.recentDrafts.first;
-          final visibleTemplates = vm.favoriteTemplates.take(4).toList(growable: false);
-          final visiblePrompts = vm.recentPrompts.take(4).toList(growable: false);
-          final visibleActions = vm.quickActions.take(6).toList(growable: false);
+          final visibleActions = const [
+            ActionCardModel(
+              title: 'Create / Reply Email',
+              subtitle: 'Write new emails or polished replies',
+              icon: Icons.mark_email_unread_rounded,
+              route: AppRoutes.emailGenerator,
+              gradientStart: AppColors.primary,
+              gradientEnd: AppColors.accent,
+            ),
+            ActionCardModel(
+              title: 'Create / Reply Message',
+              subtitle: 'Generate client and chat responses',
+              icon: Icons.chat_bubble_outline_rounded,
+              route: AppRoutes.aiCommunicationGenerator,
+              gradientStart: AppColors.primary,
+              gradientEnd: AppColors.accent,
+            ),
+            ActionCardModel(
+              title: 'AI Tools',
+              subtitle: 'Open writing utilities and refiners',
+              icon: Icons.auto_fix_high_rounded,
+              route: AppRoutes.aiTools,
+              gradientStart: AppColors.primary,
+              gradientEnd: AppColors.accent,
+            ),
+            ActionCardModel(
+              title: 'Templates',
+              subtitle: 'Use ready-made professional formats',
+              icon: Icons.layers_rounded,
+              route: AppRoutes.emailTemplates,
+              gradientStart: AppColors.primary,
+              gradientEnd: AppColors.accent,
+            ),
+          ];
           return AppPageScaffold(
             title: AppStrings.appName,
             showAppBar: false,
+            fixedHeader: const _HomeTopBar(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const _HomeTopBar(),
-                SizedBox(height: 1.8.h),
-                _HomeSearchSurface(onChanged: vm.updateSearch),
-                SizedBox(height: 1.8.h),
+                _QuickActionSection(actions: visibleActions),
+                SizedBox(height: 1.6.h),
                 _ExecutiveHeroPanel(
                   draftCount: vm.recentDrafts.length,
                   templateCount: repository.favoriteTemplates.length,
                   promptCount: vm.recentPrompts.length,
-                ),
-                SizedBox(height: 1.6.h),
-                // _OverviewStatsStrip(
-                //   draftCount: vm.recentDrafts.length,
-                //   templateCount: repository.favoriteTemplates.length,
-                //   promptCount: vm.recentPrompts.length,
-                // ),
-                _QuickActionSection(actions: visibleActions),
-                SizedBox(height: 1.6.h),
-                _SectionShell(
-                  title: 'Recent Drafts',
-                  subtitle: 'Continue the latest draft instantly',
-                  action: TextButton(
-                    onPressed: () => Navigator.pushNamed(context, AppRoutes.history),
-                    child: const Text('Open history'),
-                  ),
-                  child: latestDraft == null
-                      ? const AppEmptyState(
-                          title: 'No recent drafts',
-                          subtitle: 'Generate your first email to see drafts here.',
-                          icon: Icons.note_alt_rounded,
-                        )
-                      : _LatestDraftCard(latestDraft),
-                ),
-                SizedBox(height: 1.6.h),
-                _SectionShell(
-                  title: 'Favorite Templates',
-                  subtitle: 'Saved templates with clean reusable structure',
-                  action: _SavedCountBadge(count: repository.favoriteTemplates.length),
-                  child: visibleTemplates.isEmpty
-                      ? const AppEmptyState(
-                          title: 'No favorite templates',
-                          subtitle: 'Tap the star on any template to save it here.',
-                          icon: Icons.favorite_border_rounded,
-                        )
-                      : SizedBox(
-                          height: 19.2.h,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            itemBuilder: (_, index) => _TemplateCard(visibleTemplates[index]),
-                            separatorBuilder: (_, __) => SizedBox(width: 3.w),
-                            itemCount: visibleTemplates.length,
-                          ),
-                        ),
-                ),
-                SizedBox(height: 1.6.h),
-                _SectionShell(
-                  title: 'Recent Prompts',
-                  subtitle: 'Recent AI prompt activity',
-                  child: visiblePrompts.isEmpty
-                      ? const AppEmptyState(
-                          title: 'No prompts yet',
-                          subtitle: 'Your past prompt requests will appear here.',
-                          icon: Icons.chat_bubble_outline_rounded,
-                        )
-                      : SizedBox(
-                          height: 16.4.h,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: visiblePrompts.length,
-                            separatorBuilder: (_, __) => SizedBox(width: 3.w),
-                            itemBuilder: (_, index) => _PromptCard(visiblePrompts[index]),
-                          ),
-                        ),
                 ),
                 SizedBox(height: 9.6.h),
               ],
@@ -138,21 +103,21 @@ class _QuickActionSection extends StatelessWidget {
     return _SectionShell(
       title: 'Quick Actions',
       subtitle: 'Everything important, visible at a glance',
-      child: GridView.builder(
-        itemCount: actions.length,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          childAspectRatio: 1.18,
-          mainAxisSpacing: 1.4.h,
-          crossAxisSpacing: 2.8.w,
-        ),
-        itemBuilder: (_, index) {
-          final item = actions[index];
-          return _QuickActionGridCard(
-            model: item,
-            onTap: () => Navigator.pushNamed(context, item.route),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final itemWidth = (constraints.maxWidth - 2.8.w) / 2;
+          return Wrap(
+            spacing: 2.8.w,
+            runSpacing: 1.4.h,
+            children: actions.map((item) {
+              return SizedBox(
+                width: itemWidth,
+                child: _QuickActionGridCard(
+                  model: item,
+                  onTap: () => Navigator.pushNamed(context, item.route),
+                ),
+              );
+            }).toList(growable: false),
           );
         },
       ),
@@ -168,14 +133,13 @@ class _HomeTopBar extends StatelessWidget {
     return Row(
       children: [
         Container(
-          width: 13.w,
-          height: 13.w,
+          width: 9.2.w,
+          height: 9.2.w,
           decoration: BoxDecoration(
             color: AppColors.forestGreen,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            boxShadow: AppShadows.small(isDark: context.isDarkMode),
+            borderRadius: BorderRadius.circular(AppRadius.xs),
           ),
-          child: Icon(Icons.auto_awesome_rounded, color: AppColors.mintSoft, size: 18.sp),
+          child: Icon(Icons.auto_awesome_rounded, color: AppColors.mintSoft, size: 15.8.sp),
         ),
         SizedBox(width: 3.w),
         Expanded(
@@ -193,51 +157,45 @@ class _HomeTopBar extends StatelessWidget {
           onTap: () => AppUiActions.showMessage(context, 'Notifications coming soon'),
         ),
         SizedBox(width: 2.2.w),
-        const _ThemeToggleHeaderButton(),
+        const _HomeSettingsButton(),
       ],
     );
   }
 }
 
-class _ThemeToggleHeaderButton extends StatelessWidget {
-  const _ThemeToggleHeaderButton();
+class _HomeSettingsButton extends StatelessWidget {
+  const _HomeSettingsButton();
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<ThemeViewModel>(
-      builder: (context, themeVm, _) {
-        final isDarkSelected = themeVm.themeMode == ThemeMode.dark ||
-            (themeVm.themeMode == ThemeMode.system && context.isDarkMode);
-        final backgroundColor = context.isDarkMode
-            ? AppColors.mintSoft.withValues(alpha: 0.16)
-            : AppColors.forestGreen.withValues(alpha: 0.12);
-        final borderColor = context.isDarkMode
-            ? AppColors.mintSoft.withValues(alpha: 0.22)
-            : AppColors.forestGreen.withValues(alpha: 0.14);
-        final iconColor = context.isDarkMode ? AppColors.mintSoft : AppColors.forestGreen;
+    final backgroundColor = context.isDarkMode
+        ? AppColors.mintSoft.withValues(alpha: 0.16)
+        : AppColors.forestGreen.withValues(alpha: 0.12);
+    final borderColor = context.isDarkMode
+        ? AppColors.mintSoft.withValues(alpha: 0.22)
+        : AppColors.forestGreen.withValues(alpha: 0.14);
+    final iconColor = context.isDarkMode ? AppColors.mintSoft : AppColors.forestGreen;
 
-        return Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: () => themeVm.setThemeMode(isDarkSelected ? ThemeMode.light : ThemeMode.dark),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => Navigator.pushNamed(context, AppRoutes.settings),
+        borderRadius: BorderRadius.circular(AppRadius.circular),
+        child: Container(
+          width: 11.w,
+          height: 11.w,
+          decoration: BoxDecoration(
+            color: backgroundColor,
             borderRadius: BorderRadius.circular(AppRadius.circular),
-            child: Container(
-              width: 11.w,
-              height: 11.w,
-              decoration: BoxDecoration(
-                color: backgroundColor,
-                borderRadius: BorderRadius.circular(AppRadius.circular),
-                border: Border.all(color: borderColor),
-              ),
-              child: Icon(
-                isDarkSelected ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-                color: iconColor,
-                size: 17.sp,
-              ),
-            ),
+            border: Border.all(color: borderColor),
           ),
-        );
-      },
+          child: Icon(
+            Icons.settings,
+            color: iconColor,
+            size: 19.sp,
+          ),
+        ),
+      ),
     );
   }
 }
@@ -269,38 +227,14 @@ class _HeaderIconButton extends StatelessWidget {
             border: Border.all(
               color: context.isDarkMode ? AppColors.white.withValues(alpha: 0.06) : AppColors.borderLight,
             ),
-            boxShadow: AppShadows.small(isDark: context.isDarkMode),
           ),
-          child: Icon(icon, color: iconColor, size: 17.sp),
+          child: Icon(icon, color: iconColor, size: 19.sp),
         ),
       ),
     );
   }
 }
 
-class _HomeSearchSurface extends StatelessWidget {
-  const _HomeSearchSurface({required this.onChanged});
-
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: context.isDarkMode ? AppColors.cardDark.withValues(alpha: 0.84) : AppColors.backgroundSoft,
-        borderRadius: BorderRadius.circular(AppRadius.circular),
-        border: Border.all(
-          color: context.isDarkMode ? AppColors.white.withValues(alpha: 0.06) : AppColors.borderLight,
-        ),
-        boxShadow: AppShadows.small(isDark: context.isDarkMode),
-      ),
-      child: AppSearchBar(
-        hintText: 'Search emails, templates, and prompts',
-        onChanged: onChanged,
-      ),
-    );
-  }
-}
 
 class _ExecutiveHeroPanel extends StatelessWidget {
   const _ExecutiveHeroPanel({
@@ -315,106 +249,91 @@ class _ExecutiveHeroPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
+    final panelBackground = isDark
+        ? AppColors.cardDark.withValues(alpha: 0.92)
+        : AppColors.white.withValues(alpha: 0.94);
+    final panelBorder = isDark
+        ? AppColors.white.withValues(alpha: 0.06)
+        : AppColors.forestGreen.withValues(alpha: 0.08);
+
     return Container(
-      padding: EdgeInsets.all(4.w),
+      padding: EdgeInsets.symmetric(horizontal: 3.4.w, vertical: 2.h),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            AppColors.forestGreen,
-            Color(0xFF1F5F28),
-            Color(0xFF214D2F),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        border: Border.all(
-          color: AppColors.white.withValues(alpha: 0.08),
-        ),
-        boxShadow: AppShadows.floating(isDark: true),
+        color: panelBackground,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: panelBorder),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.07 : 0.03),
+            blurRadius: 12,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const _HeroPremiumTag(label: 'Premium Workspace'),
-              const Spacer(),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 2.8.w, vertical: 0.55.h),
-                decoration: BoxDecoration(
-                  color: AppColors.white.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                  border: Border.all(color: AppColors.white.withValues(alpha: 0.1)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.auto_awesome_rounded, color: AppColors.white, size: 13.sp),
-                    SizedBox(width: 1.w),
-                    Text(
-                      'AI Ready',
-                      style: context.textTheme.labelSmall?.copyWith(color: AppColors.white),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 1.2.h),
           Text(
-            'Beautiful email writing for modern work.',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
+            'Workspace Overview',
             style: context.textTheme.titleMedium?.copyWith(
-              color: AppColors.white,
-              height: 1.15,
               fontWeight: FontWeight.w700,
+              color: context.colorScheme.onSurface,
             ),
           ),
-          SizedBox(height: 0.45.h),
+          SizedBox(height: 0.35.h),
           Text(
-            'Create, reuse templates, and revisit history from one clean workspace.',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
+            'Saved progress and writing activity at a glance',
             style: context.textTheme.bodySmall?.copyWith(
-              color: AppColors.white.withValues(alpha: 0.84),
+              color: context.colorScheme.onSurfaceVariant,
+              height: 1.3,
             ),
           ),
-          SizedBox(height: 1.35.h),
-          Row(
-            children: [
-              Expanded(
-                child: _HeroButton(
-                  label: 'Create Email',
-                  icon: Icons.edit_note_rounded,
-                  filled: true,
-                  onTap: () => Navigator.pushNamed(context, AppRoutes.emailGenerator),
-                ),
-              ),
-              SizedBox(width: 2.5.w),
-              _HeroButton(
-                label: 'History',
-                icon: Icons.history_rounded,
-                onTap: () => Navigator.pushNamed(context, AppRoutes.history),
-              ),
-            ],
-          ),
-          SizedBox(height: 1.3.h),
-          Row(
-            children: [
-              Expanded(
-                child: _HeroMetric(value: '$draftCount', label: 'Drafts'),
-              ),
-              SizedBox(width: 2.5.w),
-              Expanded(
-                child: _HeroMetric(value: '$templateCount', label: 'Favorites'),
-              ),
-              SizedBox(width: 2.5.w),
-              Expanded(
-                child: _HeroMetric(value: '$promptCount', label: 'Prompts'),
-              ),
-            ],
+          SizedBox(height: 1.6.h),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final half = (constraints.maxWidth - 2.4.w) / 2;
+              return Column(
+                children: [
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: half,
+                        child: _HeroMetricCard(
+                          value: '$draftCount',
+                          label: 'Drafts',
+                          caption: 'Saved',
+                          icon: Icons.edit_note_rounded,
+                          accentStart: AppColors.forestGreen,
+                          accentEnd: AppColors.mintSoft,
+                        ),
+                      ),
+                      SizedBox(width: 2.4.w),
+                      SizedBox(
+                        width: half,
+                        child: _HeroMetricCard(
+                          value: '$templateCount',
+                          label: 'Favorites',
+                          caption: 'Pinned',
+                          icon: Icons.favorite_rounded,
+                          accentStart: AppColors.forestGreen,
+                          accentEnd: AppColors.mintSoft,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 1.2.h),
+                  _HeroMetricCardWide(
+                    value: '$promptCount',
+                    label: 'Prompts',
+                    caption: 'Recent activity',
+                    icon: Icons.bolt_rounded,
+                    accentStart: AppColors.forestGreen,
+                    accentEnd: AppColors.mintSoft,
+                  ),
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -422,264 +341,238 @@ class _ExecutiveHeroPanel extends StatelessWidget {
   }
 }
 
-class _HeroPremiumTag extends StatelessWidget {
-  const _HeroPremiumTag({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 2.8.w, vertical: 0.55.h),
-      decoration: BoxDecoration(
-        color: AppColors.mintSoft.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(
-          color: AppColors.mintSoft.withValues(alpha: 0.42),
-        ),
-      ),
-      child: Text(
-        label,
-        style: context.textTheme.labelSmall?.copyWith(
-          color: AppColors.white,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-}
-
-class _HeroButton extends StatelessWidget {
-  const _HeroButton({
-    required this.label,
-    required this.icon,
-    required this.onTap,
-    this.filled = false,
-  });
-
-  final String label;
-  final IconData icon;
-  final VoidCallback onTap;
-  final bool filled;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 3.3.w, vertical: 1.15.h),
-          decoration: BoxDecoration(
-            color: filled ? AppColors.mintSoft : AppColors.white.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(
-              color: filled ? AppColors.mintSoft : AppColors.white.withValues(alpha: 0.18),
-            ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 15.sp, color: filled ? AppColors.forestGreen : AppColors.white),
-              SizedBox(width: 1.5.w),
-              Text(
-                label,
-                style: context.textTheme.labelMedium?.copyWith(
-                  color: filled ? AppColors.forestGreen : AppColors.white,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// class _OverviewStatsStrip extends StatelessWidget {
-//   const _OverviewStatsStrip({
-//     required this.draftCount,
-//     required this.templateCount,
-//     required this.promptCount,
-//   });
-//
-//   final int draftCount;
-//   final int templateCount;
-//   final int promptCount;
-//
-//   @override
-//   Widget build(BuildContext context) {
-//     return Row(
-//       children: [
-//         Expanded(
-//           child: _PulseCard(
-//             icon: Icons.note_alt_outlined,
-//             title: 'Drafts',
-//             value: '$draftCount',
-//             caption: 'Saved',
-//           ),
-//         ),
-//         SizedBox(width: 2.6.w),
-//         Expanded(
-//           child: _PulseCard(
-//             icon: Icons.favorite_border_rounded,
-//             title: 'Favorites',
-//             value: '$templateCount',
-//             caption: 'Templates',
-//           ),
-//         ),
-//         SizedBox(width: 2.6.w),
-//         Expanded(
-//           child: _PulseCard(
-//             icon: Icons.bolt_outlined,
-//             title: 'Prompts',
-//             value: '$promptCount',
-//             caption: 'Recent',
-//           ),
-//         ),
-//       ],
-//     );
-//   }
-// }
-//
-// class _PulseCard extends StatelessWidget {
-//   const _PulseCard({
-//     required this.icon,
-//     required this.title,
-//     required this.value,
-//     required this.caption,
-//   });
-//
-//   final IconData icon;
-//   final String title;
-//   final String value;
-//   final String caption;
-//
-//   @override
-//   Widget build(BuildContext context) {
-//     return Container(
-//       padding: EdgeInsets.symmetric(horizontal: 3.2.w, vertical: 1.4.h),
-//       decoration: BoxDecoration(
-//         color: context.isDarkMode ? AppColors.cardDark.withValues(alpha: 0.88) : AppColors.white.withValues(alpha: 0.98),
-//         borderRadius: BorderRadius.circular(AppRadius.lg),
-//         border: Border.all(
-//           color: context.isDarkMode ? AppColors.white.withValues(alpha: 0.06) : AppColors.borderLight,
-//         ),
-//         boxShadow: AppShadows.small(isDark: context.isDarkMode),
-//       ),
-//       child: Column(
-//         crossAxisAlignment: CrossAxisAlignment.start,
-//         children: [
-//           Container(
-//             padding: EdgeInsets.all(2.w),
-//             decoration: BoxDecoration(
-//               color: AppColors.mintSoft.withValues(alpha: context.isDarkMode ? 0.16 : 0.26),
-//               borderRadius: BorderRadius.circular(AppRadius.md),
-//             ),
-//             child: Icon(icon, color: AppColors.forestGreen, size: 15.sp),
-//           ),
-//           SizedBox(height: 0.9.h),
-//           Text(
-//             value,
-//             maxLines: 1,
-//             overflow: TextOverflow.ellipsis,
-//             style: context.textTheme.titleLarge,
-//           ),
-//           SizedBox(height: 0.2.h),
-//           Text(
-//             title,
-//             maxLines: 1,
-//             overflow: TextOverflow.ellipsis,
-//             style: context.textTheme.labelLarge,
-//           ),
-//           SizedBox(height: 0.2.h),
-//           Text(
-//             caption,
-//             maxLines: 2,
-//             overflow: TextOverflow.ellipsis,
-//             style: context.textTheme.bodySmall?.copyWith(
-//               color: context.colorScheme.onSurfaceVariant,
-//             ),
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-// }
-
-class _HeroMetric extends StatelessWidget {
-  const _HeroMetric({
+class _HeroMetricCard extends StatelessWidget {
+  const _HeroMetricCard({
     required this.value,
     required this.label,
+    required this.caption,
+    required this.icon,
+    required this.accentStart,
+    required this.accentEnd,
   });
 
   final String value;
   final String label;
+  final String caption;
+  final IconData icon;
+  final Color accentStart;
+  final Color accentEnd;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 2.6.w, vertical: 1.h),
-      decoration: BoxDecoration(
-        color: AppColors.white.withValues(alpha: 0.07),
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.white.withValues(alpha: 0.09)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(value, style: context.textTheme.titleMedium?.copyWith(color: AppColors.white, fontWeight: FontWeight.w700)),
-          SizedBox(height: 0.2.h),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.textTheme.labelSmall?.copyWith(color: AppColors.white.withValues(alpha: 0.78)),
-          ),
-        ],
+    final isDark = context.isDarkMode;
+    final cardBg = isDark
+        ? AppColors.surfaceDark.withValues(alpha: 0.82)
+        : AppColors.backgroundSoft.withValues(alpha: 0.96);
+    final borderColor = isDark
+        ? AppColors.mintSoft.withValues(alpha: 0.12)
+        : AppColors.forestGreen.withValues(alpha: 0.10);
+    final iconBg = isDark
+        ? AppColors.mintSoft.withValues(alpha: 0.14)
+        : AppColors.lightGreen.withValues(alpha: 0.62);
+    final iconColor = isDark ? AppColors.mintSoft : AppColors.forestGreen;
+    final valueColor = isDark ? AppColors.white : AppColors.forestGreen;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      child: Container(
+        padding: EdgeInsets.fromLTRB(3.w, 1.4.h, 3.w, 1.8.h),
+        decoration: BoxDecoration(
+          color: cardBg,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: borderColor),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.05 : 0.02),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Stack(
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 9.6.w,
+                  height: 9.6.w,
+                  decoration: BoxDecoration(
+                    color: iconBg,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  child: Icon(icon, color: iconColor, size: 18.sp),
+                ),
+                SizedBox(height: 1.2.h),
+                Text(
+                  value,
+                  style: context.textTheme.headlineSmall?.copyWith(
+                    color: valueColor,
+                    fontWeight: FontWeight.w800,
+                    height: 1,
+                  ),
+                ),
+                SizedBox(height: 0.3.h),
+                Text(
+                  label,
+                  style: context.textTheme.labelMedium?.copyWith(
+                    color: context.colorScheme.onSurface,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                SizedBox(height: 0.15.h),
+                Text(
+                  caption,
+                  style: context.textTheme.labelSmall?.copyWith(
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                SizedBox(height: 1.2.h),
+              ],
+            ),
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              child: Container(
+                height: 2.5,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      accentStart.withValues(alpha: 0.55),
+                      accentEnd.withValues(alpha: 0.35),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _SavedCountBadge extends StatelessWidget {
-  const _SavedCountBadge({required this.count});
+class _HeroMetricCardWide extends StatelessWidget {
+  const _HeroMetricCardWide({
+    required this.value,
+    required this.label,
+    required this.caption,
+    required this.icon,
+    required this.accentStart,
+    required this.accentEnd,
+  });
 
-  final int count;
+  final String value;
+  final String label;
+  final String caption;
+  final IconData icon;
+  final Color accentStart;
+  final Color accentEnd;
 
   @override
   Widget build(BuildContext context) {
-    final background = context.isDarkMode
-        ? AppColors.mintSoft.withValues(alpha: 0.16)
-        : AppColors.lightGreen.withValues(alpha: 0.92);
-    final borderColor = context.isDarkMode
-        ? AppColors.mintSoft.withValues(alpha: 0.20)
-        : AppColors.forestGreen.withValues(alpha: 0.12);
-    final foreground = context.isDarkMode ? AppColors.mintSoft : AppColors.forestGreen;
+    final isDark = context.isDarkMode;
+    final cardBg = isDark
+        ? AppColors.surfaceDark.withValues(alpha: 0.82)
+        : AppColors.backgroundSoft.withValues(alpha: 0.96);
+    final borderColor = isDark
+        ? AppColors.mintSoft.withValues(alpha: 0.12)
+        : AppColors.forestGreen.withValues(alpha: 0.10);
+    final iconBg = isDark
+        ? AppColors.mintSoft.withValues(alpha: 0.14)
+        : AppColors.lightGreen.withValues(alpha: 0.62);
+    final iconColor = isDark ? AppColors.mintSoft : AppColors.forestGreen;
+    final valueColor = isDark ? AppColors.white : AppColors.forestGreen;
 
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.7.h),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: borderColor),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.bookmark_rounded, size: 14.sp, color: foreground),
-          SizedBox(width: 1.2.w),
-          Text(
-            '$count saved',
-            style: context.textTheme.labelSmall?.copyWith(
-              color: foreground,
-              fontWeight: FontWeight.w700,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      child: Container(
+        padding: EdgeInsets.fromLTRB(3.w, 1.7.h, 3.w, 2.h),
+        decoration: BoxDecoration(
+          color: cardBg,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: borderColor),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.05 : 0.02),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
             ),
-          ),
-        ],
+          ],
+        ),
+        child: Stack(
+          children: [
+            Padding(
+              padding:  EdgeInsets.only(bottom: 1.h),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 9.6.w,
+                    height: 9.6.w,
+                    decoration: BoxDecoration(
+                      color: iconBg,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
+                    child: Icon(icon, color: iconColor, size: 18.sp),
+                  ),
+                  SizedBox(width: 3.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          label,
+                          style: context.textTheme.labelMedium?.copyWith(
+                            color: context.colorScheme.onSurface,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        SizedBox(height: 0.2.h),
+                        Text(
+                          caption,
+                          style: context.textTheme.labelSmall?.copyWith(
+                            color: context.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(width: 3.w),
+                  Text(
+                    value,
+                    style: context.textTheme.headlineSmall?.copyWith(
+                      color: valueColor,
+                      fontWeight: FontWeight.w800,
+                      height: 1,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+
+              child: Container(
+                height: 2.5,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      accentStart.withValues(alpha: 0.55),
+                      accentEnd.withValues(alpha: 0.35),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -700,19 +593,34 @@ class _SectionShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppGlassCard(
-      padding: EdgeInsets.all(4.2.w),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          AppSectionHeader(
-            title: title,
-            subtitle: subtitle,
-            action: action,
+    return Container(
+      decoration: BoxDecoration(
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: context.isDarkMode ? 0.05 : 0.025),
+            blurRadius: 12,
+            offset: const Offset(0, 6),
           ),
-          SizedBox(height: 1.4.h),
-          child,
         ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: AppGlassCard(
+          padding: EdgeInsets.all(4.2.w),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppSectionHeader(
+                title: title,
+                subtitle: subtitle,
+                action: action,
+              ),
+              SizedBox(height: 1.4.h),
+              child,
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -748,77 +656,99 @@ class _MinimalQuickActionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDarkMode;
-    final cardBackground = isDark ? const Color(0xFF1D4B2A) : AppColors.forestGreen;
-    final accentBackground = isDark ? AppColors.mintSoft.withValues(alpha: 0.16) : AppColors.white.withValues(alpha: 0.16);
-    final primaryTextColor = AppColors.white;
-    final secondaryTextColor = AppColors.white.withValues(alpha: 0.82);
-    final arrowColor = AppColors.white.withValues(alpha: 0.84);
+    final cardBackground = isDark
+        ? AppColors.cardDark.withValues(alpha: 0.96)
+        : AppColors.white.withValues(alpha: 0.97);
+    final accentBackground = isDark
+        ? AppColors.mintSoft.withValues(alpha: 0.12)
+        : AppColors.lightGreen.withValues(alpha: 0.72);
+    final cardBorder = isDark
+        ? AppColors.mintSoft.withValues(alpha: 0.14)
+        : AppColors.forestGreen.withValues(alpha: 0.10);
+    final primaryTextColor = context.colorScheme.onSurface;
+    final secondaryTextColor = context.colorScheme.onSurfaceVariant;
+    final arrowColor = isDark ? AppColors.mintSoft : AppColors.forestGreen;
+    final iconColor = isDark ? AppColors.mintSoft : AppColors.forestGreen;
+    final indicatorColor = isDark
+        ? AppColors.mintSoft.withValues(alpha: 0.58)
+        : AppColors.forestGreen.withValues(alpha: 0.28);
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         onTap: onTap,
         child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 3.3.w, vertical: 1.45.h),
+          padding: EdgeInsets.symmetric(horizontal: 3.2.w, vertical: 1.4.h),
           decoration: BoxDecoration(
             color: cardBackground,
-            borderRadius: BorderRadius.circular(AppRadius.xl),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(
-              color: AppColors.white.withValues(alpha: isDark ? 0.10 : 0.14),
+              color: AppColors.forestGreen.withValues(alpha: isDark ? 0.24 : 0.18),
             ),
-            boxShadow: AppShadows.small(isDark: isDark),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.06 : 0.025),
+                blurRadius: 10,
+                offset: const Offset(0, 5),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    padding: EdgeInsets.all(2.5.w),
+                    padding: EdgeInsets.all(2.35.w),
                     decoration: BoxDecoration(
                       color: accentBackground,
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppColors.white.withValues(alpha: 0.12),
-                      ),
+                      border: Border.all(color: cardBorder),
                     ),
-                    child: Icon(model.icon, color: AppColors.white, size: 16.sp),
+                    child: Icon(model.icon, color: iconColor, size: 16.sp),
                   ),
                   const Spacer(),
                   Icon(
                     Icons.arrow_outward_rounded,
-                    size: 16.sp,
+                    size: 14.5.sp,
                     color: arrowColor,
                   ),
                 ],
               ),
-              SizedBox(height: 1.3.h),
+              SizedBox(height: 1.1.h),
               Text(
                 model.title,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: context.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                   color: primaryTextColor,
+                  height: 1.16,
                 ),
               ),
               SizedBox(height: 0.35.h),
               Text(
                 model.subtitle,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: context.textTheme.bodySmall?.copyWith(
                   color: secondaryTextColor,
+                  height: 1.28,
                 ),
               ),
-              const Spacer(),
-              Container(
-                height: 0.45.h,
-                width: 15.w,
-                decoration: BoxDecoration(
-                  color: AppColors.mintSoft.withValues(alpha: isDark ? 0.42 : 0.72),
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
+              SizedBox(height: 1.1.h),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  height: 0.42.h,
+                  width: 13.w,
+                  decoration: BoxDecoration(
+                    color: indicatorColor,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
                 ),
               ),
             ],
@@ -829,207 +759,6 @@ class _MinimalQuickActionCard extends StatelessWidget {
   }
 }
 
-class _LatestDraftCard extends StatelessWidget {
-  const _LatestDraftCard(this.model);
-
-  final DraftModel model;
-
-  @override
-  Widget build(BuildContext context) {
-    final surfaceColor = context.isDarkMode
-        ? AppColors.mintSoft.withValues(alpha: 0.16)
-        : AppColors.mintSoft.withValues(alpha: 0.28);
-    final iconColor = context.isDarkMode ? AppColors.mintSoft : AppColors.forestGreen;
-
-    return AppGlassCard(
-      onTap: () => Navigator.pushNamed(context, AppRoutes.history),
-      padding: EdgeInsets.all(4.w),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 12.w,
-            height: 12.w,
-            decoration: BoxDecoration(
-              color: surfaceColor,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-            ),
-            child: Icon(Icons.mail_outline_rounded, color: iconColor, size: 17.sp),
-          ),
-          SizedBox(width: 3.2.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        model.subject,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.textTheme.titleMedium,
-                      ),
-                    ),
-                    SizedBox(width: 2.w),
-                    Text(
-                      model.timeAgo,
-                      style: context.textTheme.labelSmall?.copyWith(
-                        color: context.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 0.45.h),
-                Text(
-                  model.preview,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.textTheme.bodySmall?.copyWith(
-                    color: context.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                SizedBox(height: 1.h),
-                Text(
-                  'Open >',
-                  style: context.textTheme.labelLarge?.copyWith(
-                    color: iconColor,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TemplateCard extends StatelessWidget {
-  const _TemplateCard(this.model);
-
-  final TemplateModel model;
-
-  @override
-  Widget build(BuildContext context) {
-    final repository = context.watch<AppRepository>();
-    final surfaceColor = context.isDarkMode
-        ? AppColors.mintSoft.withValues(alpha: 0.16)
-        : AppColors.mintSoft.withValues(alpha: 0.28);
-    final iconColor = context.isDarkMode ? AppColors.mintSoft : AppColors.forestGreen;
-
-    return SizedBox(
-      width: 44.w,
-      child: AppGlassCard(
-        padding: EdgeInsets.all(2.8.w),
-        onTap: () => Navigator.pushNamed(
-          context,
-          AppRoutes.emailGenerator,
-          arguments: repository.buildTemplateDraft(model),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.max,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: EdgeInsets.all(2.4.w),
-                  decoration: BoxDecoration(
-                    color: surfaceColor,
-                    borderRadius: BorderRadius.circular(AppRadius.circular),
-                  ),
-                  child: Icon(model.icon, color: iconColor, size: 16.sp),
-                ),
-                const Spacer(),
-                AppFavoriteIconButton(
-                  isFavorite: repository.isTemplateFavorite(model),
-                  onPressed: () => repository.toggleTemplateFavorite(model),
-                  size: 18,
-                ),
-              ],
-            ),
-            SizedBox(height: 1.h),
-            Flexible(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.start,
-                children: [
-                  Text(model.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.textTheme.titleMedium),
-                  SizedBox(height: 0.35.h),
-                  Text(model.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.textTheme.bodySmall),
-                ],
-              ),
-            ),
-            SizedBox(height: 0.8.h),
-            Text(
-              model.category,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.textTheme.labelSmall?.copyWith(
-                color: iconColor,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PromptCard extends StatelessWidget {
-  const _PromptCard(this.model);
-
-  final PromptModel model;
-
-  @override
-  Widget build(BuildContext context) {
-    final surfaceColor = context.isDarkMode
-        ? AppColors.mintSoft.withValues(alpha: 0.16)
-        : AppColors.mintSoft.withValues(alpha: 0.28);
-    final iconColor = context.isDarkMode ? AppColors.mintSoft : AppColors.forestGreen;
-
-    return SizedBox(
-      width: 58.w,
-      child: AppGlassCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: EdgeInsets.all(2.4.w),
-              decoration: BoxDecoration(
-                color: surfaceColor,
-                borderRadius: BorderRadius.circular(AppRadius.circular),
-              ),
-              child: Icon(Icons.bolt_rounded, size: 14.sp, color: iconColor),
-            ),
-            SizedBox(height: 1.h),
-            Text(
-              model.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.textTheme.titleMedium,
-            ),
-            SizedBox(height: 0.6.h),
-            Expanded(
-              child: Text(
-                model.prompt,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: context.textTheme.bodySmall?.copyWith(
-                  color: context.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 class TemplatesPage extends StatelessWidget {
   const TemplatesPage({super.key});
@@ -1264,11 +993,10 @@ class HistoryPageContent extends StatelessWidget {
           return AppPageScaffold(
             title: 'History',
             showAppBar: false,
+            fixedHeader: const _HistoryHeader(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const _HistoryHeader(),
-                SizedBox(height: 1.8.h),
                 _HistorySearchBar(onChanged: vm.updateSearch),
                 SizedBox(height: 1.6.h),
                 SizedBox(
@@ -2143,81 +1871,85 @@ class SettingsPageContent extends StatelessWidget {
     return Consumer2<ThemeViewModel, SettingsViewModel>(
       builder: (context, themeVm, vm, _) {
         final repository = context.read<AppRepository>();
-        return Scaffold(
-          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-          body: SafeArea(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: context.isDarkMode ? AppGradients.dark : AppGradients.banner,
+        return AppPageScaffold(
+          title: 'Settings',
+          showAppBar: false,
+          fixedHeader: const _SettingsHeader(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Appearance', style: context.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+              SizedBox(height: 1.2.h),
+              _SettingsThemeTile(
+                mode: vm.themeMode,
+                onChanged: vm.setThemeMode,
               ),
-              child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(4.w, 1.6.h, 4.w, 4.h),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              SizedBox(height: 1.4.h),
+              _SettingsToggleTile(
+                icon: Icons.notifications_none_rounded,
+                title: 'Notifications',
+                subtitle: 'Receive reminders and writing updates',
+                value: vm.notificationsEnabled,
+                onChanged: vm.toggleNotifications,
+              ),
+              SizedBox(height: 1.4.h),
+              _SettingsFontSizeTile(
+                fontScale: themeVm.fontScale,
+                onChanged: vm.setFontScale,
+              ),
+              SizedBox(height: 2.6.h),
+              Text('Support', style: context.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+              SizedBox(height: 1.2.h),
+              _SettingsSupportSection(
+                items: const ['About', 'Privacy', 'Terms', 'Rate App', 'Share App', 'Feedback'],
+              ),
+              SizedBox(height: 2.6.h),
+              Text('App data', style: context.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+              SizedBox(height: 1.2.h),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
                   children: [
-                    Text(
-                      'Settings',
-                      style: context.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    SizedBox(height: 0.35.h),
-                    Text(
-                      'Personalize your writing experience',
-                      style: context.textTheme.bodyMedium?.copyWith(
-                        color: context.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    SizedBox(height: 2.2.h),
-                    Text('Appearance', style: context.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-                    SizedBox(height: 1.2.h),
-                    _SettingsThemeTile(
-                      mode: vm.themeMode,
-                      onChanged: vm.setThemeMode,
-                    ),
-                    SizedBox(height: 1.4.h),
-                    _SettingsToggleTile(
-                      icon: Icons.notifications_none_rounded,
-                      title: 'Notifications',
-                      subtitle: 'Receive reminders and writing updates',
-                      value: vm.notificationsEnabled,
-                      onChanged: vm.toggleNotifications,
-                    ),
-                    SizedBox(height: 1.4.h),
-                    _SettingsFontSizeTile(
-                      fontScale: themeVm.fontScale,
-                      onChanged: vm.setFontScale,
-                    ),
-                    SizedBox(height: 2.6.h),
-                    Text('Support', style: context.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-                    SizedBox(height: 1.2.h),
-                    _SettingsSupportSection(
-                      items: const ['About', 'Privacy', 'Terms', 'Rate App', 'Share App', 'Feedback'],
-                    ),
-                    SizedBox(height: 2.6.h),
-                    Text('App data', style: context.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-                    SizedBox(height: 1.2.h),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          _SettingsDataChip(label: 'Clients', value: '${repository.clients.length}'),
-                          SizedBox(width: 2.2.w),
-                          _SettingsDataChip(label: 'Projects', value: '${repository.projects.length}'),
-                          SizedBox(width: 2.2.w),
-                          _SettingsDataChip(label: 'History', value: '${repository.historyMessages.length}'),
-                          SizedBox(width: 2.2.w),
-                          _SettingsDataChip(label: 'Templates', value: '${repository.templates.length}'),
-                          SizedBox(width: 2.2.w),
-                          _SettingsDataChip(label: 'Tools', value: '${repository.aiTools.length}'),
-                        ],
-                      ),
-                    ),
+                    _SettingsDataChip(label: 'Clients', value: '${repository.clients.length}'),
+                    SizedBox(width: 2.2.w),
+                    _SettingsDataChip(label: 'Projects', value: '${repository.projects.length}'),
+                    SizedBox(width: 2.2.w),
+                    _SettingsDataChip(label: 'History', value: '${repository.historyMessages.length}'),
+                    SizedBox(width: 2.2.w),
+                    _SettingsDataChip(label: 'Templates', value: '${repository.templates.length}'),
+                    SizedBox(width: 2.2.w),
+                    _SettingsDataChip(label: 'Tools', value: '${repository.aiTools.length}'),
                   ],
                 ),
               ),
-            ),
+            ],
           ),
         );
       },
+    );
+  }
+}
+
+class _SettingsHeader extends StatelessWidget {
+  const _SettingsHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Settings',
+          style: context.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        SizedBox(height: 0.35.h),
+        Text(
+          'Personalize your writing experience',
+          style: context.textTheme.bodyMedium?.copyWith(
+            color: context.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
     );
   }
 }
