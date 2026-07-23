@@ -32,6 +32,16 @@ class AppPageScaffold extends StatelessWidget {
     this.fab,
     this.showAppBar = true,
     this.fixedHeader,
+    this.showAppBarDivider = true,
+    this.extendBehindAppBar = true,
+    this.usePremiumGreenAppBar = false,
+    this.showPremiumAppBarAccent = true,
+    this.showPremiumAppBarGlows = true,
+    this.premiumAppBarIcon,
+    this.premiumAppBarIconSize,
+    this.premiumAppBarLeadingOnTap,
+    this.appBarBottom,
+    this.appBarBottomHeight,
   });
 
   final String title;
@@ -42,6 +52,16 @@ class AppPageScaffold extends StatelessWidget {
   final Widget? fab;
   final bool showAppBar;
   final Widget? fixedHeader;
+  final bool showAppBarDivider;
+  final bool extendBehindAppBar;
+  final bool usePremiumGreenAppBar;
+  final bool showPremiumAppBarAccent;
+  final bool showPremiumAppBarGlows;
+  final IconData? premiumAppBarIcon;
+  final double? premiumAppBarIconSize;
+  final VoidCallback? premiumAppBarLeadingOnTap;
+  final Widget? appBarBottom;
+  final double? appBarBottomHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -51,12 +71,103 @@ class AppPageScaffold extends StatelessWidget {
 
     return Scaffold(
       extendBody: true,
-      extendBodyBehindAppBar: showAppBar,
-      backgroundColor: Colors.transparent,
+      extendBodyBehindAppBar: showAppBar && extendBehindAppBar,
+      backgroundColor: context.isDarkMode ? AppColors.backgroundDark : AppColors.backgroundLight,
       floatingActionButton: fab,
       appBar: showAppBar
           ? AppBar(
-              titleSpacing: 4.w,
+              toolbarHeight: usePremiumGreenAppBar ? 10.6.h : null,
+              backgroundColor: usePremiumGreenAppBar ? Colors.transparent : null,
+              foregroundColor: usePremiumGreenAppBar ? AppColors.white : null,
+              surfaceTintColor: Colors.transparent,
+              elevation: usePremiumGreenAppBar ? 0 : null,
+              shadowColor: Colors.transparent,
+              flexibleSpace: usePremiumGreenAppBar
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.vertical(
+                        bottom: Radius.circular(AppRadius.xl),
+                      ),
+                      child: Stack(
+                        children: [
+                          Container(
+                            color: AppColors.forestGreen,
+                          ),
+                          if (showPremiumAppBarGlows) ...[
+                            Positioned(
+                              top: -5.h,
+                              right: -10.w,
+                              child: _AmbientGlow(
+                                size: 28.w,
+                                color: AppColors.mintSoft.withValues(alpha: 0.18),
+                              ),
+                            ),
+                            Positioned(
+                              bottom: -4.h,
+                              left: 18.w,
+                              child: _AmbientGlow(
+                                size: 22.w,
+                                color: AppColors.accent.withValues(alpha: 0.16),
+                              ),
+                            ),
+                          ],
+                          if (showPremiumAppBarAccent)
+                            Positioned(
+                              left: 4.w,
+                              right: 4.w,
+                              bottom: 0.9.h,
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Container(
+                                  width: 18.w,
+                                  height: 0.45.h,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.mintSoft.withValues(alpha: 0.72),
+                                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    )
+                  : null,
+              shape: usePremiumGreenAppBar
+                  ? RoundedRectangleBorder(
+                      borderRadius: BorderRadius.vertical(
+                        bottom: Radius.circular(AppRadius.xl),
+                      ),
+                    )
+                  : null,
+              leadingWidth: usePremiumGreenAppBar ? 16.w : null,
+              leading: usePremiumGreenAppBar
+                  ? Padding(
+                      padding: EdgeInsets.only(left: 4.w),
+                      child: Center(
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: premiumAppBarLeadingOnTap,
+                            borderRadius: BorderRadius.circular(AppRadius.md),
+                            child: Container(
+                              width: 10.w,
+                              height: 10.w,
+                              decoration: BoxDecoration(
+                                color: AppColors.white.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(AppRadius.md),
+                                border: Border.all(color: AppColors.white.withValues(alpha: 0.14)),
+                              ),
+                              child: Icon(
+                                premiumAppBarIcon ?? Icons.auto_awesome_rounded,
+                                color: AppColors.mintSoft,
+                                size: premiumAppBarIconSize ?? 16.sp,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                  : null,
+              titleSpacing: usePremiumGreenAppBar ? 0 : 4.w,
               title: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -64,6 +175,7 @@ class AppPageScaffold extends StatelessWidget {
                   Text(
                     title,
                     style: context.textTheme.titleMedium?.copyWith(
+                      color: usePremiumGreenAppBar ? AppColors.white : null,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -72,7 +184,9 @@ class AppPageScaffold extends StatelessWidget {
                     Text(
                       subtitle!,
                       style: context.textTheme.bodySmall?.copyWith(
-                        color: context.colorScheme.onSurfaceVariant,
+                        color: usePremiumGreenAppBar
+                            ? AppColors.mintSoft.withValues(alpha: 0.88)
+                            : context.colorScheme.onSurfaceVariant,
                         height: 1.25,
                       ),
                     ),
@@ -80,10 +194,17 @@ class AppPageScaffold extends StatelessWidget {
                 ],
               ),
               actions: actions,
-              bottom: PreferredSize(
-                preferredSize: const Size.fromHeight(1),
-                child: Container(height: 1, color: dividerColor),
-              ),
+              bottom: appBarBottom != null
+                  ? PreferredSize(
+                      preferredSize: Size.fromHeight(appBarBottomHeight ?? 7.6.h),
+                      child: appBarBottom!,
+                    )
+                  : (showAppBarDivider
+                      ? PreferredSize(
+                          preferredSize: const Size.fromHeight(1),
+                          child: Container(height: 1, color: dividerColor),
+                        )
+                      : null),
             )
           : null,
       body: Container(
@@ -122,7 +243,7 @@ class AppPageScaffold extends StatelessWidget {
                               padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 1.1.h),
                               child: fixedHeader!,
                             ),
-                            Container(height: 1, color: dividerColor),
+                            if (showAppBarDivider) Container(height: 1, color: dividerColor),
                             Expanded(
                               child: scrollable
                                   ? SingleChildScrollView(
@@ -2154,22 +2275,118 @@ class AppConfirmationDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(title),
-      content: Text(message),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+    final isDark = context.isDarkMode;
+    return Dialog(
+      insetPadding: EdgeInsets.symmetric(horizontal: 7.w),
+      backgroundColor: Colors.transparent,
+      child: Container(
+        padding: EdgeInsets.all(5.w),
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.cardDark : AppColors.white,
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+          border: Border.all(
+            color: isDark ? AppColors.white.withValues(alpha: 0.08) : AppColors.forestGreen.withValues(alpha: 0.10),
+          ),
+          boxShadow: AppShadows.large(isDark: isDark),
         ),
-        ElevatedButton(
-          onPressed: () {
-            onConfirm();
-            Navigator.pop(context);
-          },
-          child: const Text('Confirm'),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 12.w,
+                  height: 12.w,
+                  decoration: BoxDecoration(
+                    color: AppColors.error.withValues(alpha: isDark ? 0.16 : 0.10),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                  ),
+                  child: Icon(Icons.delete_outline_rounded, color: AppColors.error, size: 19.sp),
+                ),
+                SizedBox(width: 3.w),
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      height: 1.15,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 1.6.h),
+            Text(
+              message,
+              style: context.textTheme.bodyMedium?.copyWith(
+                color: context.colorScheme.onSurfaceVariant,
+                height: 1.45,
+              ),
+            ),
+            SizedBox(height: 2.4.h),
+            Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 5.4.h,
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(
+                          color: isDark ? AppColors.white.withValues(alpha: 0.10) : AppColors.borderLight,
+                        ),
+                        backgroundColor: isDark
+                            ? AppColors.cardDark.withValues(alpha: 0.72)
+                            : AppColors.white.withValues(alpha: 0.90),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                      ),
+                      onPressed: () => Navigator.pop(context),
+                      child: Text(
+                        'Cancel',
+                        style: context.textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(width: 3.w),
+                Expanded(
+                  child: SizedBox(
+                    height: 5.4.h,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.error,
+                        foregroundColor: AppColors.white,
+                        elevation: 0,
+                        padding: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                        ),
+                      ),
+                      onPressed: () {
+                        Navigator.pop(context);
+                        onConfirm();
+                      },
+                      child: Text(
+                        'Delete',
+                        style: context.textTheme.labelLarge?.copyWith(
+                          color: AppColors.white,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

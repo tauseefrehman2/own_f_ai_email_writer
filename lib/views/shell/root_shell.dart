@@ -4,6 +4,7 @@ import 'package:responsive_sizer/responsive_sizer.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_radius.dart';
+import '../../core/constants/app_shadows.dart';
 import '../../core/routes/app_routes.dart';
 import '../../core/extensions/context_extensions.dart';
 import '../../data/repositories/app_repository.dart';
@@ -12,6 +13,7 @@ import '../../viewmodels/app_shell_viewmodel.dart';
 import '../../widgets/app_widgets.dart';
 import '../screens/ai_tools_page.dart';
 import '../screens/email_templates_page.dart';
+import '../screens/favorites_page.dart';
 import '../screens/history_page.dart';
 import '../screens/home_page.dart';
 
@@ -48,221 +50,6 @@ class RootShell extends StatelessWidget {
             items: repository.bottomNavItems,
           );
         },
-      ),
-    );
-  }
-}
-
-class FavoritesPageContent extends StatelessWidget {
-  const FavoritesPageContent({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final repository = context.watch<AppRepository>();
-    final favoriteTools = repository.aiTools.where(repository.isToolFavorite).toList(growable: false);
-    final favoriteDrafts = repository.recentDrafts.where(repository.isDraftFavorite).toList(growable: false);
-    final favoriteTemplates = repository.favoriteTemplates;
-
-    return AppPageScaffold(
-      title: 'Favorites',
-      subtitle: 'Your saved templates, tools, and drafts',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _FavoritesSectionHeader(
-            title: 'Favorite Templates',
-            count: favoriteTemplates.length,
-          ),
-          SizedBox(height: 1.2.h),
-          if (favoriteTemplates.isEmpty)
-            const AppEmptyState(
-              title: 'No favorite templates',
-              subtitle: 'Save templates to view them here.',
-              icon: Icons.favorite_border_rounded,
-            )
-          else
-            ...favoriteTemplates.map(
-              (template) => Padding(
-                padding: EdgeInsets.only(bottom: 1.2.h),
-                child: _FavoriteEntityCard(
-                  icon: template.icon,
-                  title: template.title,
-                  subtitle: template.description,
-                  tag: template.category,
-                  onTap: () => Navigator.pushNamed(
-                    context,
-                    AppRoutes.emailGenerator,
-                    arguments: repository.buildTemplateDraft(template),
-                  ),
-                  onFavorite: () => repository.toggleTemplateFavorite(template),
-                ),
-              ),
-            ),
-          SizedBox(height: 1.6.h),
-          _FavoritesSectionHeader(
-            title: 'Favorite Tools',
-            count: favoriteTools.length,
-          ),
-          SizedBox(height: 1.2.h),
-          if (favoriteTools.isEmpty)
-            const AppEmptyState(
-              title: 'No favorite tools',
-              subtitle: 'Heart an AI tool to keep it here.',
-              icon: Icons.auto_fix_high_rounded,
-            )
-          else
-            ...favoriteTools.map(
-              (tool) => Padding(
-                padding: EdgeInsets.only(bottom: 1.2.h),
-                child: _FavoriteEntityCard(
-                  icon: tool.icon,
-                  title: tool.title,
-                  subtitle: tool.description,
-                  tag: 'AI Tool',
-                  onTap: () => Navigator.pushNamed(
-                    context,
-                    AppRoutes.toolDetail,
-                    arguments: tool.title,
-                  ),
-                  onFavorite: () => repository.toggleToolFavorite(tool),
-                ),
-              ),
-            ),
-          SizedBox(height: 1.6.h),
-          _FavoritesSectionHeader(
-            title: 'Favorite Drafts',
-            count: favoriteDrafts.length,
-          ),
-          SizedBox(height: 1.2.h),
-          if (favoriteDrafts.isEmpty)
-            const AppEmptyState(
-              title: 'No favorite drafts',
-              subtitle: 'Mark drafts as favorite to keep them here.',
-              icon: Icons.note_alt_outlined,
-            )
-          else
-            ...favoriteDrafts.map(
-              (draft) => Padding(
-                padding: EdgeInsets.only(bottom: 1.2.h),
-                child: _FavoriteEntityCard(
-                  icon: Icons.mail_outline_rounded,
-                  title: draft.subject,
-                  subtitle: draft.preview,
-                  tag: draft.recipient,
-                  onTap: () => Navigator.pushNamed(
-                    context,
-                    AppRoutes.emailGenerator,
-                    arguments: draft,
-                  ),
-                  onFavorite: () => repository.toggleDraftFavorite(draft),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FavoritesSectionHeader extends StatelessWidget {
-  const _FavoritesSectionHeader({
-    required this.title,
-    required this.count,
-  });
-
-  final String title;
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            style: context.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        AppTag(label: '$count saved'),
-      ],
-    );
-  }
-}
-
-class _FavoriteEntityCard extends StatelessWidget {
-  const _FavoriteEntityCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.tag,
-    required this.onTap,
-    required this.onFavorite,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final String tag;
-  final VoidCallback onTap;
-  final VoidCallback onFavorite;
-
-  @override
-  Widget build(BuildContext context) {
-    final iconSurface = context.isDarkMode
-        ? AppColors.mintSoft.withValues(alpha: 0.14)
-        : AppColors.mintSoft.withValues(alpha: 0.24);
-    final iconColor = context.isDarkMode ? AppColors.mintSoft : AppColors.forestGreen;
-
-    return AppGlassCard(
-      onTap: onTap,
-      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.6.h),
-      child: Row(
-        children: [
-          Container(
-            width: 13.w,
-            height: 13.w,
-            decoration: BoxDecoration(
-              color: iconSurface,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Icon(icon, color: iconColor, size: 18.sp),
-          ),
-          SizedBox(width: 3.2.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                SizedBox(height: 0.3.h),
-                Text(
-                  subtitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.textTheme.bodySmall?.copyWith(
-                    color: context.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                SizedBox(height: 0.7.h),
-                AppTag(label: tag),
-              ],
-            ),
-          ),
-          SizedBox(width: 2.6.w),
-          AppFavoriteIconButton(
-            isFavorite: true,
-            onPressed: onFavorite,
-            size: 18,
-          ),
-        ],
       ),
     );
   }
@@ -399,3 +186,4 @@ class _AnimatedBottomNav extends StatelessWidget {
     );
   }
 }
+
